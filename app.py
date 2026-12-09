@@ -44,7 +44,7 @@ st.set_page_config(
 
 # Browser preferences are loaded once per session and never overwrite URL state.
 PREFERENCE_DEFAULTS = {
-    "dark_mode": False, "distance_unit": "Light-years", "size_unit": "Earth",
+    "dark_mode": True, "distance_unit": "Light-years", "size_unit": "Earth",
     "catalogue_layout": "Cards", "favorites": [], "filter_sets": {}, "collections": {},
 }
 for preference, default in PREFERENCE_DEFAULTS.items():
@@ -83,12 +83,12 @@ browser_route = st.container(key="browser-route")
 # which needs a server restart to take effect — no good for a per-user,
 # click-to-toggle control. So this toggle is a self-contained light/dark skin:
 # session-state-driven CSS for the page chrome, plus explicit Plotly colours
-# for the charts (rather than theme="streamlit", which always follows the
-# server's static config and would otherwise go unreadable in dark mode).
-# The one thing this can't reach is st.dataframe's own canvas grid, which
-# keeps rendering with the server's light theme — a light table on a dark
-# page, still fully legible, just not colour-matched.
-st.session_state.setdefault("dark_mode", False)
+# for the charts (theme=None rather than theme="streamlit", which always
+# follows the server's static config and would ignore the toggle).
+# The server theme (config.toml) is dark, so dark mode is native everywhere;
+# the light skin repaints Streamlit's widgets in CSS and inverts st.dataframe's
+# canvas grid, the one thing CSS colours can't reach.
+st.session_state.setdefault("dark_mode", True)
 IS_DARK = st.session_state["dark_mode"]
 
 # "Plate archive": the page is printed in one ink, Prussian blue, on cool
@@ -119,7 +119,10 @@ else:
 DISPLAY_FONT = "'Bricolage Grotesque', 'Public Sans', 'Segoe UI Symbol', 'Apple Symbols', system-ui, sans-serif"
 BODY_FONT = "'Public Sans', system-ui, sans-serif"
 
-_dark_overrides = f"""
+# Streamlit's own theme (config.toml) is the dark one. These rules repaint its
+# widgets with the active palette, so the light version needs them most; in
+# dark they keep native widgets on exactly the same tokens as the custom chrome.
+_mode_overrides = f"""
     html, body, .stApp, [data-testid="stAppViewContainer"] {{
         background-color: {PAGE_BG} !important;
         color: {TEXT_COLOR} !important;
@@ -151,27 +154,66 @@ _dark_overrides = f"""
     }}
     [data-testid="stTooltipIcon"] button {{ color: {MUTED_TEXT} !important; }}
     [data-testid="stTooltipIcon"] svg {{ stroke: {MUTED_TEXT} !important; }}
-    [data-testid="stDataFrame"] canvas {{ filter: invert(0.9) hue-rotate(180deg); }}
-    [role="option"]:hover, [role="option"][data-focused="true"] {{ background-color: #213a63 !important; }}
-    [data-baseweb="tag"] {{ background-color: #213a63 !important; }}
+    [role="option"]:hover, [role="option"][data-focused="true"] {{ background-color: {HOVER_TINT} !important; }}
+    [data-baseweb="tag"] {{ background-color: {OVERVIEW_TINT} !important; }}
+    [data-baseweb="tag"] span {{ color: {TEXT_COLOR} !important; }}
     [role="listbox"], [data-baseweb="popover"] [role="listbox"] {{ background-color: {INPUT_BG} !important; }}
     hr, [data-testid="stDivider"] {{ border-color: {BORDER} !important; }}
     [data-testid="stExpander"], [data-testid="stStatusWidget"] {{
         background-color: {CARD_BG} !important;
         border-color: {BORDER} !important;
     }}
-    button[kind], [data-testid^="stBaseButton"] {{
+    [data-testid="stExpander"] details, [data-testid="stExpander"] summary,
+    [data-testid="stExpanderDetails"] {{ border-color: {BORDER} !important; }}
+    [data-testid="stExpander"] details {{ overflow: hidden; }}
+    button[kind], [data-testid^="stBaseButton"], [data-testid^="stBaseLinkButton"] {{
         background-color: {INPUT_BG} !important;
         color: {TEXT_COLOR} !important;
         border-color: {BORDER} !important;
     }}
-    button[kind="primary"], [data-testid="stBaseButton-primary"] {{
+    button[kind^="primary"], [data-testid^="stBaseButton-primary"] {{
         background-color: {INK_FILL} !important;
         border-color: {INK_FILL} !important;
     }}
-    button[kind="primary"] p, [data-testid="stBaseButton-primary"] p {{ color: {INK_ON_FILL} !important; }}
+    button[kind^="primary"] p, button[kind^="primary"] span,
+    [data-testid^="stBaseButton-primary"] p {{ color: {INK_ON_FILL} !important; }}
     [data-testid="stCheckbox"] span, [data-baseweb="checkbox"] span {{ border-color: {MUTED_TEXT}; }}
-""" if IS_DARK else ""
+""" + ("" if IS_DARK else f"""
+    /* Light skin over the dark native theme: everything Streamlit paints itself. */
+    [data-testid="stDataFrame"] canvas {{ filter: invert(1) hue-rotate(180deg) brightness(1.04); }}
+    [data-testid="stElementToolbarButtonContainer"] {{ background-color: {CARD_BG} !important; }}
+    [data-testid="stExpander"] summary {{ background-color: {CARD_BG} !important; color: {TEXT_COLOR} !important; }}
+    [data-testid="stExpander"] summary:hover {{ background-color: {OVERVIEW_TINT} !important; }}
+    [data-testid="stExpander"] summary svg {{ color: {MUTED_TEXT} !important; fill: currentColor; }}
+    [data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"],
+    [data-testid="stNumberInputContainer"] input, [data-testid="stNumberInput"] button,
+    [data-testid="stTextArea"] [data-baseweb="textarea"] {{
+        background-color: {INPUT_BG} !important; color: {TEXT_COLOR} !important;
+        border-color: {BORDER} !important;
+    }}
+    [data-testid="stNumberInput"] button svg {{ color: {TEXT_COLOR} !important; }}
+    [data-testid="stNumberInput"] button:hover {{ background-color: {OVERVIEW_TINT} !important; }}
+    [data-testid="stCheckbox"] label:has(input:not([role="switch"]):not(:checked)) > div:not([data-testid]),
+    [data-testid="stRadioOption"]:has(input:not(:checked)) > div > div:first-child {{
+        background-color: {INPUT_BG} !important; border-color: {MUTED_TEXT} !important;
+    }}
+    [data-testid="stCheckbox"] label:has(input[role="switch"]:not(:checked)) > div:not([data-testid]) {{
+        background-color: #b8c3d4 !important;
+    }}
+    [data-testid="stCheckbox"] label:has(input[role="switch"]) > div:not([data-testid]) > div {{
+        background-color: #ffffff !important; box-shadow: 0 1px 2px rgba(27,47,85,0.3);
+    }}
+    [data-testid="stAlertContainer"] {{ background-color: {OVERVIEW_TINT} !important; color: {TEXT_COLOR} !important; }}
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {{ background-color: {HABITABLE_TINT} !important; }}
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentWarning"]) {{ background-color: #f8ecd2 !important; }}
+    [data-testid="stAlertContainer"]:has([data-testid="stAlertContentError"]) {{ background-color: #f8dede !important; }}
+    [data-testid="stAlertContainer"] svg {{ color: {TEXT_COLOR} !important; }}
+    [data-testid="stMetricDelta"] {{ background-color: {OVERVIEW_TINT} !important; }}
+    [data-testid="stMetricDelta"] svg {{ color: {TEXT_COLOR} !important; }}
+    [data-testid="stDialog"] div:has(> [role="dialog"]) {{ background-color: transparent !important; }}
+    [data-testid="stSlider"] [data-testid="stSliderTickBar"] {{ color: {MUTED_TEXT} !important; }}
+    [data-testid="stSlider"] [role="slider"] + div, [data-testid="stSliderThumbValue"] {{ color: {TEXT_COLOR} !important; }}
+""")
 
 st.markdown(
     f"""
@@ -514,8 +556,12 @@ st.markdown(
     [data-testid="stSidebar"] [data-testid="stExpander"] summary {{ font-weight: 700; font-size: 0.92rem; }}
 
     /* ---------- Charts ---------- */
-    [data-testid="stPlotlyChart"] {{ padding-top: 1.75rem; }}
-    [data-testid="stPlotlyChart"] .modebar {{ top: -1.5rem !important; }}
+    /* Streamlit fixes each chart's height, so nothing may offset the plot
+       inside it: any shift clips the x-axis title. The toolbar stays in
+       Plotly's own top-right corner and appears on hover. */
+    [data-testid="stElementContainer"]:has(> [data-testid="stPlotlyChart"]) {{ margin-top: 0.5rem; }}
+    [data-testid="stPlotlyChart"] .modebar,
+    [data-testid="stPlotlyChart"] .modebar-group {{ background: transparent !important; }}
 
     /* ---------- Laptop and wider ---------- */
     @media (min-width: 1100px) {{
@@ -553,7 +599,7 @@ st.markdown(
         .st-key-headline-metrics [data-testid="stColumn"]:nth-child(4) {{ border-inline-start: 0; padding-inline-start: 0; }}
     }}
 
-    {_dark_overrides}
+    {_mode_overrides}
 
     /* ---------- Phones ---------- */
     @media (max-width: 640px) {{
@@ -608,15 +654,9 @@ st.markdown(
         [data-testid="stMetric"] > div > div:has([data-testid="stMetricDelta"]) {{ grid-row: 3; grid-column: 1; }}
 
         [data-testid="stDataFrame"], [data-testid="stDataFrame"] > div {{ max-width: 100%; overflow-x: auto; }}
-        [data-testid="stPlotlyChart"] {{ max-width: 100%; overflow: hidden; }}
-        [data-testid="stPlotlyChart"] .js-plotly-plot,
-        [data-testid="stPlotlyChart"] .plot-container,
-        [data-testid="stPlotlyChart"] .svg-container {{
-            height: min(390px, 108vw) !important; max-height: 390px !important;
-        }}
-        [data-testid="stPlotlyChart"] .gl-container {{
-            height: min(410px, 114vw) !important; max-height: 410px !important;
-        }}
+        /* No height cap: Plotly draws at its layout height regardless, so a
+           shorter container only crops the axes off the bottom. */
+        [data-testid="stPlotlyChart"] {{ max-width: 100%; }}
         [data-testid="stDownloadButton"] button, [data-testid="stLinkButton"] a {{ width: 100%; }}
         [data-testid="stSidebar"] [data-testid="stExpander"] summary {{ min-height: 44px; display: flex; align-items: center; }}
         [data-testid="stSidebar"] [data-baseweb="select"] > div, [data-testid="stSidebar"] input {{ min-height: 44px; }}
@@ -712,11 +752,11 @@ HZ_OUTER_OPT = "HZ Outer Optimistic (au)"
 
 HZ_ORDER = ["Conservative", "Optimistic", "Too hot", "Too cold", "Unknown"]
 HZ_COLORS = {
-    "Conservative": "#22c55e",
-    "Optimistic": "#a3c53a",
-    "Too hot": "#f97316",
-    "Too cold": "#38bdf8",
-    "Unknown": "#94a3b8",
+    "Conservative": "#34c08a",
+    "Optimistic": "#a7c957",
+    "Too hot": "#f0884a",
+    "Too cold": "#5fa8f5",
+    "Unknown": "#8a97ad",
 }
 def hz_slug(status: str) -> str:
     """CSS-safe suffix for a habitable-zone status name."""
@@ -1005,6 +1045,38 @@ def method_colors(methods) -> dict:
     return {m: PALETTE[i % len(PALETTE)] for i, m in enumerate(sorted(methods))}
 
 
+# Continuous scales chosen to stay visible on navy as well as on paper
+# (Viridis and Inferno both fade into a dark background at their low end).
+TEMP_SCALE = ["#8fb8f2", "#3fae86", "#c9b44a", "#e8913f", "#d9502f", "#b0305a"]
+DIST_SCALE = (["#ffe29a", "#8fd3c1", "#6fa8f0", "#8f7cf0"] if IS_DARK
+              else ["#b9770e", "#1f8f76", "#2b6cc4", "#5b3fb8"])
+_AXIS = dict(
+    gridcolor=CHART_GRID, zerolinecolor=CHART_GRID, linecolor=CHART_GRID, tickcolor=CHART_GRID,
+    tickfont=dict(color=MUTED_TEXT, size=12), title=dict(font=dict(color=CHART_FONT, size=13), standoff=12),
+    automargin=True,
+)
+_SCENE_AXIS = dict(
+    gridcolor="rgba(228,234,245,0.2)" if IS_DARK else "rgba(27,47,85,0.18)", zerolinecolor=CHART_GRID, linecolor=BORDER, color=MUTED_TEXT,
+    showbackground=True, backgroundcolor=CARD_BG,
+    tickfont=dict(color=MUTED_TEXT, size=11), title=dict(font=dict(color=CHART_FONT, size=12)),
+)
+PLATE_TEMPLATE = go.layout.Template(layout=dict(
+    font=dict(family="Public Sans, system-ui, sans-serif", color=CHART_FONT, size=13),
+    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+    colorway=PALETTE,
+    hoverlabel=dict(bgcolor=CARD_BG, bordercolor=BORDER,
+                    font=dict(color=TEXT_COLOR, family="Public Sans, system-ui, sans-serif", size=13)),
+    xaxis=_AXIS, yaxis=_AXIS,
+    legend=dict(font=dict(color=CHART_FONT, size=12), bgcolor="rgba(0,0,0,0)", title=dict(text="")),
+    modebar=dict(bgcolor="rgba(0,0,0,0)", color=MUTED_TEXT, activecolor=TEXT_COLOR),
+    coloraxis=dict(colorscale=TEMP_SCALE, colorbar=dict(
+        outlinewidth=0, tickfont=dict(color=MUTED_TEXT), title=dict(font=dict(color=CHART_FONT)))),
+    scene=dict(xaxis=_SCENE_AXIS, yaxis=_SCENE_AXIS, zaxis=_SCENE_AXIS, bgcolor="rgba(0,0,0,0)"),
+    annotationdefaults=dict(font=dict(color=CHART_FONT)),
+    bargap=0.3,
+))
+
+
 def transparent(fig, **layout):
     """Transparent chart background with axis/legend text tuned to the active
     page skin — chart text is baked into the figure, so it doesn't follow the
@@ -1012,12 +1084,7 @@ def transparent(fig, **layout):
     # Flat, top-level magic-underscore kwargs — passing the equivalent as a
     # nested dict value (e.g. xaxis=dict(title=dict(font=dict(...)))) silently
     # fails to reach axis title/tick fonts in this Plotly version.
-    for axis in ("xaxis", "yaxis"):
-        layout.setdefault(f"{axis}_gridcolor", CHART_GRID)
-        layout.setdefault(f"{axis}_zerolinecolor", CHART_GRID)
-        layout.setdefault(f"{axis}_linecolor", CHART_GRID)
-        layout.setdefault(f"{axis}_tickfont_color", CHART_FONT)
-        layout.setdefault(f"{axis}_title_font_color", CHART_FONT)
+    fig.update_layout(template=PLATE_TEMPLATE)
     # A vertical legend on the right steals width from the plot -- ruinous at
     # 348px. Lay the colour key out horizontally under the chart instead, and
     # reserve bottom margin for it (Plotly does not grow the margin itself for
@@ -1031,16 +1098,16 @@ def transparent(fig, **layout):
         layout.setdefault("legend_y", 1.09)
         layout.setdefault("legend_xanchor", "left")
         layout.setdefault("legend_x", 0)
-        layout.setdefault("legend_font_size", 10)
+        layout.setdefault("legend_font_size", 12)
         # A proportional entry width lays the keys out on a grid instead of
         # letting them flow ragged -- 11 methods previously wrapped into seven
         # rows of one to three items. Left on paper refs so automargin still
         # reserves the space above the plot.
-        layout.setdefault("legend_entrywidthmode", "fraction")
+        layout.setdefault("legend_entrywidthmode", "pixels")
         # 0.45 of the legend width: wide enough that the longest label
         # ("Orbital Brightness") clears the next column, narrow enough to
         # still lay out in two columns rather than one tall stack.
-        layout.setdefault("legend_entrywidth", 0.45)
+        layout.setdefault("legend_entrywidth", 170)
         layout.setdefault("legend_itemsizing", "constant")
 
     fig.update_layout(
@@ -1052,11 +1119,27 @@ def transparent(fig, **layout):
         legend_font_color=CHART_FONT,
         **layout,
     )
+    # Log axes: label 1, 2 and 5 of each decade, written out in full, rather
+    # than Plotly's bare-digit minor labels (which print 0.5 as "5").
+    for axis in ("xaxis", "yaxis"):
+        ax = getattr(fig.layout, axis)
+        if ax.type == "log" and ax.dtick is None and ax.tickvals is None:
+            ax.tickvals = LOG_TICKS
+            ax.ticktext = [_log_tick_label(v) for v in LOG_TICKS]
     return fig
 
 
+LOG_TICKS = [m * 10.0 ** e for e in range(-3, 6) for m in (1, 2, 5)]
+
+
+def _log_tick_label(value: float) -> str:
+    if value >= 1000:
+        return f"{value:,.0f}"
+    return f"{value:g}"
+
+
 CHART_CONFIG = {
-    "displayModeBar": True, "displaylogo": False, "scrollZoom": False,
+    "displayModeBar": "hover", "displaylogo": False, "scrollZoom": False,
     "responsive": True, "modeBarButtonsToRemove": ["lasso2d", "select2d"],
     "toImageButtonOptions": {"format": "png", "filename": "exoplanet-explorer", "scale": 2},
 }
@@ -1067,6 +1150,8 @@ CHART_CONFIG = {
 CHART_H_TALL = 460
 CHART_H_SCATTER = 510
 CHART_H_3D = 520
+# Phones report "Mobi" in their user agent; the 3D camera framing uses it.
+ON_PHONE = "Mobi" in (st.context.headers.get("User-Agent") or "")
 
 
 # --- HEADER --------------------------------------------------------------
@@ -1564,7 +1649,7 @@ def dismiss_filters():
 @st.dialog("Filters", position="right", on_dismiss=dismiss_filters)
 def filters_drawer():
     revision = st.session_state.get("drawer_revision", 0)
-    with st.form(f"filter_form_{revision}"):
+    with st.form(f"filter_form_{revision}", border=False):
         staged = filter_fields(f"draft_{revision}_", st.session_state)
         apply, reset = st.columns(2)
         with apply:
@@ -2106,11 +2191,11 @@ if view == "Sky":
         fig = px.scatter(
             sky, x="ra", y="dec", color=DISTANCE, hover_name=NAME, custom_data=[NAME],
             labels={"ra": "Right ascension (°)", "dec": "Declination (°)", DISTANCE: "Distance (pc)"},
-            color_continuous_scale="Viridis", opacity=0.65,
+            color_continuous_scale=DIST_SCALE, opacity=0.8,
         )
         fig.update_xaxes(autorange="reversed")
         transparent(fig, height=CHART_H_TALL, uirevision="sky")
-        selected = st.plotly_chart(fig, key="sky_map", on_select="rerun", selection_mode="points", config=CHART_CONFIG)
+        selected = st.plotly_chart(fig, key="sky_map", on_select="rerun", selection_mode="points", config=CHART_CONFIG, theme=None)
         if selected.selection.points:
             name = selected.selection.points[0]["customdata"][0]
             if name in set(fdf[NAME]):
@@ -2169,15 +2254,15 @@ if st.session_state["active_view"] == "Trends":
     fig.update_xaxes(dtick=5, tickformat="d")
     if st.checkbox("Show a second chart for discovery methods"):
         trend_panel, method_panel = st.columns([3, 2])
-        trend_panel.plotly_chart(fig, config=CHART_CONFIG)
+        trend_panel.plotly_chart(fig, config=CHART_CONFIG, theme=None)
         methods = yearly.groupby(METHOD_SHORT)["Count"].sum().sort_values().reset_index()
         method_chart = px.bar(methods, x="Count", y=METHOD_SHORT, orientation="h",
                               color=METHOD_SHORT, color_discrete_map=COLOR_MAP)
         transparent(method_chart, height=CHART_H_TALL, showlegend=False,
                     xaxis_title="Planet discoveries", yaxis_title="Discovery method")
-        method_panel.plotly_chart(method_chart, config=CHART_CONFIG)
+        method_panel.plotly_chart(method_chart, config=CHART_CONFIG, theme=None)
     else:
-        st.plotly_chart(fig, width="stretch", config=CHART_CONFIG)
+        st.plotly_chart(fig, width="stretch", config=CHART_CONFIG, theme=None)
 
     by_method = (
         fdf[METHOD].value_counts().rename_axis(METHOD).reset_index(name="Planets")
@@ -2306,7 +2391,7 @@ if st.session_state["active_view"] == "Orbits":
         fig.update_xaxes(title_text="Orbital period (days, log scale)")
         fig.update_yaxes(title_text="Radius (Earth radii, log scale)")
         selected = st.plotly_chart(
-            fig, width="stretch", config=CHART_CONFIG, key="orbit_selection",
+            fig, width="stretch", config=CHART_CONFIG, theme=None, key="orbit_selection",
             on_select="rerun", selection_mode="points",
         )
         if selected.selection.points:
@@ -2397,11 +2482,11 @@ if st.session_state["active_view"] == "Classes":
             fig,
             margin=dict(t=10, b=0, l=0, r=0),
             height=CHART_H_SCATTER - 20,
-            legend_entrywidth=0.95,
+            legend_entrywidth=330,
         )
         fig.update_xaxes(title_text="Mass (Earth masses, log scale)")
         fig.update_yaxes(title_text="Radius (Earth radii, log scale)")
-        st.plotly_chart(fig, width="stretch", config=CHART_CONFIG)
+        st.plotly_chart(fig, width="stretch", config=CHART_CONFIG, theme=None)
 
         st.dataframe(
             stats[["Group Name", "Planets", MASS, RADIUS]],
@@ -2437,10 +2522,10 @@ if st.session_state["active_view"] == "3D":
     elif st.radio("Display", ["3D", "2D"], horizontal=True) == "2D":
         flat = td_df.sample(2500, random_state=42) if len(td_df) > 2500 else td_df
         fig = px.scatter(flat, x=PERIOD, y=RADIUS, color=TEMP, hover_name=NAME,
-                         log_x=True, log_y=True, color_continuous_scale="Inferno",
+                         log_x=True, log_y=True, color_continuous_scale=TEMP_SCALE,
                          render_mode="svg", opacity=0.65)
         transparent(fig, height=CHART_H_TALL, uirevision="flat")
-        st.plotly_chart(fig, config=CHART_CONFIG)
+        st.plotly_chart(fig, config=CHART_CONFIG, theme=None)
         st.caption(f"Colour shows temperature. Plotting {len(flat):,} of {len(td_df):,} planets with all three measurements.")
         chart_table(td_df[[NAME, PERIOD, RADIUS, TEMP]])
     else:
@@ -2461,7 +2546,7 @@ if st.session_state["active_view"] == "3D":
         kwargs = (
             dict(color=METHOD_SHORT, color_discrete_map=COLOR_MAP)
             if color_by == METHOD
-            else dict(color=TEMP, color_continuous_scale="Inferno")
+            else dict(color=TEMP, color_continuous_scale=TEMP_SCALE)
         )
         fig = px.scatter_3d(
             sampled,
@@ -2488,15 +2573,14 @@ if st.session_state["active_view"] == "3D":
         scene_kwargs = {"scene_bgcolor": "rgba(0,0,0,0)"}
         for axis, title in axis_titles.items():
             scene_kwargs[f"scene_{axis}_title_text"] = title
-            scene_kwargs[f"scene_{axis}_title_font_color"] = CHART_FONT
-            scene_kwargs[f"scene_{axis}_tickfont_color"] = CHART_FONT
-            scene_kwargs[f"scene_{axis}_color"] = CHART_FONT
             # Thin guideline through every tick (division point) on each axis.
             scene_kwargs[f"scene_{axis}_showgrid"] = True
             scene_kwargs[f"scene_{axis}_gridwidth"] = 1
-            scene_kwargs[f"scene_{axis}_gridcolor"] = CHART_GRID
-            scene_kwargs[f"scene_{axis}_zerolinecolor"] = CHART_GRID
+        for axis in ("xaxis", "yaxis"):  # the two log axes
+            scene_kwargs[f"scene_{axis}_tickvals"] = LOG_TICKS
+            scene_kwargs[f"scene_{axis}_ticktext"] = [_log_tick_label(v) for v in LOG_TICKS]
         fig.update_layout(
+            template=PLATE_TEMPLATE,
             paper_bgcolor="rgba(0,0,0,0)",
             font_color=CHART_FONT,
             legend_font_color=CHART_FONT,
@@ -2509,11 +2593,21 @@ if st.session_state["active_view"] == "3D":
             legend_y=0.99,
             legend_xanchor="left",
             legend_x=0,
-            legend_font_size=10,
-            legend_entrywidthmode="fraction",
-            legend_entrywidth=0.45,
+            legend_font_size=12,
+            legend_entrywidthmode="pixels",
+            legend_entrywidth=170,
             legend_itemsizing="constant",
-            scene_domain_y=(0, 0.75),
+            scene_domain_y=(0, 0.93),
+            scene_aspectmode="manual",
+            scene_aspectratio=dict(x=1.5, y=1.2, z=0.8),
+            # A gl3d scene scales to the chart's height, so on a narrow phone
+            # screen the camera pulls back to keep the sides in frame.
+            scene_camera_eye=(dict(x=2.7, y=2.7, z=1.2) if ON_PHONE
+                              else dict(x=1.75, y=1.75, z=0.8)),
+            # Aim slightly below centre so the floor and its axis titles
+            # clear the bottom edge instead of the empty space up top.
+            scene_camera_center=dict(x=0, y=0, z=-0.18),
+            legend_title_text="",
             uirevision="3d",
             coloraxis_colorbar_orientation="h",
             coloraxis_colorbar_y=-0.02,
@@ -2521,11 +2615,12 @@ if st.session_state["active_view"] == "3D":
             coloraxis_colorbar_len=0.9,
             coloraxis_colorbar_tickfont_color=CHART_FONT,
             coloraxis_colorbar_title_font_color=CHART_FONT,
-            margin=dict(l=0, r=0, b=70, t=10),
-            height=CHART_H_3D + 60,
+            # Room below the scene only when the temperature colour bar is shown.
+            margin=dict(l=0, r=0, b=70 if color_by == TEMP else 10, t=10),
+            height=460 if ON_PHONE else CHART_H_3D + 120,
             **scene_kwargs,
         )
-        st.plotly_chart(fig, width="stretch", config=CHART_CONFIG)
+        st.plotly_chart(fig, width="stretch", config=CHART_CONFIG, theme=None)
 
         if len(sampled) < len(td_df):
             st.caption(f"Showing a random sample of {len(sampled):,} of {len(td_df):,} planets to keep the 3D view responsive.")
@@ -2595,7 +2690,8 @@ if st.session_state["active_view"] == "Habitable":
     if candidates.empty:
         st.info(empty_msg)
     else:
-        st.success(f"**{len(candidates):,} candidates** with {criterion}.")
+        noun = "candidate" if len(candidates) == 1 else "candidates"
+        st.success(f"**{len(candidates):,} {noun}** with {criterion}.")
 
         # Leaderboard of the closest matches to Earth.
         top = candidates.dropna(subset=[ESI]).head(12).iloc[::-1]
@@ -2606,6 +2702,7 @@ if st.session_state["active_view"] == "Habitable":
                               for s in top[HZ_STATUS]],
                 text=[f"{v:.3f}" for v in top[ESI]],
                 textposition="outside", textfont=dict(color=CHART_FONT),
+                cliponaxis=False,  # the score label may run into the right margin
                 customdata=top[[HZ_STATUS, RADIUS, TEMP]].to_numpy(),
                 hovertemplate=(
                     "<b>%{y}</b><br>ESI %{x:.3f}<br>%{customdata[0]} zone"
@@ -2614,12 +2711,12 @@ if st.session_state["active_view"] == "Habitable":
                 ),
             ))
             transparent(
-                board, height=max(260, 30 * len(top)),
+                board, height=110 + 36 * len(top),
                 margin=dict(t=10, b=10, l=10, r=52), showlegend=False,
                 xaxis_title="Earth Similarity Index",
             )
-            board.update_xaxes(range=[0, 1.06])
-            st.plotly_chart(board, width="stretch", config=CHART_CONFIG)
+            board.update_xaxes(range=[0, 1.06], tickvals=[0, 0.2, 0.4, 0.6, 0.8, 1])
+            st.plotly_chart(board, width="stretch", config=CHART_CONFIG, theme=None)
             st.caption(
                 "Bar colour shows the habitable-zone class. ESI combines radius and "
                 "equilibrium temperature; 1.000 would be an exact match for Earth."
@@ -2645,7 +2742,7 @@ if st.session_state["active_view"] == "Habitable":
             table[columns],
             width="stretch",
             hide_index=True,
-            height=430,
+            height=min(430, 38 + 35 * max(len(table), 1)),
             column_config={
                 YEAR: st.column_config.NumberColumn("Year", format="%d"),
                 RADIUS: st.column_config.NumberColumn("Radius (R⊕)", format="%.2f"),
@@ -2661,14 +2758,14 @@ if st.session_state["active_view"] == "Habitable":
 
         d1, d2 = st.columns(2)
         d1.download_button(
-            "⬇️ Download these candidates (CSV)",
+            "Download these candidates (CSV)", icon=":material/download:",
             data=candidates[columns].to_csv(index=False).encode("utf-8"),
             file_name="temperate_candidates.csv",
             mime="text/csv",
             width="stretch",
         )
         d2.download_button(
-            "⬇️ Download full filtered dataset (CSV)",
+            "Download full filtered dataset (CSV)", icon=":material/download:",
             data=fdf.drop(columns=[HZ_INNER_OPT, HZ_OUTER_OPT])
                     .to_csv(index=False).encode("utf-8"),
             file_name="exoplanets_filtered.csv",
@@ -2850,14 +2947,16 @@ if st.session_state["active_view"] == "Profile":
         hz.add_trace(go.Scatter(
             x=[a_planet], y=[0.5], mode="markers+text",
             marker=dict(size=19, color=chip, symbol="circle",
-                        line=dict(width=2, color="rgba(128,128,128,0.65)")),
+                        line=dict(width=2, color=TEXT_COLOR)),
             text=[pick], textposition="top center",
             textfont=dict(size=13, color=CHART_FONT),
             hovertemplate="<b>" + pick + "</b><br>%{x:.4f} au<extra></extra>",
             showlegend=False,
         ))
         hz.add_trace(go.Scatter(
-            x=[min(inner_o, a_planet) * 0.5], y=[0.5], mode="markers+text",
+            # The star sits left of every orbit, siblings included.
+            x=[min(inner_o, a_planet, siblings[SEMI_MAJOR].min()) * 0.5], y=[0.5],
+            mode="markers+text",
             marker=dict(size=17, color="#f5c065", symbol="star"),
             text=[planet[HOST]], textposition="bottom center",
             textfont=dict(size=11, color=MUTED_TEXT),
@@ -2865,17 +2964,17 @@ if st.session_state["active_view"] == "Profile":
         ))
 
         transparent(
-            hz, height=250, margin=dict(t=44, b=10, l=10, r=10),
+            hz, height=270, margin=dict(t=44, b=10, l=10, r=10),
             xaxis_title="Distance from star (au, log scale)", showlegend=False,
+            xaxis_type="log",
         )
-        hz.update_xaxes(type="log")
         hz.update_yaxes(visible=False, range=[0, 1])
         hz.add_annotation(
             x=np.log10(np.sqrt(inner_c * outer_c)), y=0.86,
             text="conservative habitable zone", showarrow=False,
-            font=dict(size=12, color=HZ_COLORS["Conservative"]),
+            font=dict(size=12, color=HABITABLE_ACCENT),
         )
-        st.plotly_chart(hz, width="stretch", config=CHART_CONFIG)
+        st.plotly_chart(hz, width="stretch", config=CHART_CONFIG, theme=None)
         st.caption(
             f"Conservative zone {inner_c:.3f}-{outer_c:.3f} au, "
             f"optimistic {inner_o:.3f}-{outer_o:.3f} au. "
@@ -2900,7 +2999,7 @@ if st.session_state["active_view"] == "Profile":
                                     marker=dict(color="#f5c065", size=12, symbol="star"))
                 transparent(diagram, height=360, xaxis_visible=False, yaxis_visible=False,
                             yaxis_scaleanchor="x", yaxis_scaleratio=1, margin=dict(l=0, r=0, t=30, b=0))
-                st.plotly_chart(diagram, config=CHART_CONFIG)
+                st.plotly_chart(diagram, config=CHART_CONFIG, theme=None)
                 st.caption("Schematic with compressed distances. Circular paths illustrate the relative ordering of published semi-major axes.")
                 st.dataframe(system_orbits[[NAME, SEMI_MAJOR]], hide_index=True)
 
@@ -2911,7 +3010,7 @@ if st.session_state["active_view"] == "Profile":
         if pd.isna(r) or r <= 0:
             st.info("No published radius for this planet.")
         else:
-            names, values, colors = ["Earth", pick], [1.0, float(r)], ["#4C9BE8", chip]
+            names, values, colors = ["Earth", pick], [1.0, float(r)], ["#6f9be8", chip]
             if rival is not None and pd.notna(rival[RADIUS]) and rival[RADIUS] > 0:
                 names.append(rival_pick)
                 values.append(float(rival[RADIUS]))
@@ -2922,11 +3021,11 @@ if st.session_state["active_view"] == "Profile":
                 textfont=dict(color=CHART_FONT),
                 hovertemplate="%{y}: %{x:.2f} Earth radii<extra></extra>",
             ))
-            transparent(size, height=190 + 30 * (len(names) - 2),
+            transparent(size, height=210 + 36 * (len(names) - 2),
                         margin=dict(t=10, b=10, l=10, r=54),
                         showlegend=False, xaxis_title="Radius (Earth radii)")
             size.update_xaxes(range=[0, max(values) * 1.3])
-            st.plotly_chart(size, width="stretch", config=CHART_CONFIG)
+            st.plotly_chart(size, width="stretch", config=CHART_CONFIG, theme=None)
 
     with c_right:
         st.markdown("##### The rest of this system")
@@ -2940,7 +3039,7 @@ if st.session_state["active_view"] == "Profile":
                 system.sort_values(SEMI_MAJOR)[
                     [NAME, RADIUS, SEMI_MAJOR, TEMP, HZ_STATUS]
                 ],
-                hide_index=True, width="stretch", height=190,
+                hide_index=True, width="stretch", height=min(230, 38 + 35 * len(system)),
                 column_config={
                     NAME: "Planet",
                     RADIUS: st.column_config.NumberColumn("R" + EARTH_SYM, format="%.2f"),
@@ -3000,7 +3099,7 @@ if st.session_state["active_view"] == "Profile":
             summary.update_layout(title="Exoplanet comparison · NASA Exoplanet Archive", height=350,
                                   paper_bgcolor=PAGE_BG, font_color=TEXT_COLOR, margin=dict(l=0, r=0, t=50, b=0))
             export_panel.caption("Choose Download plot as a PNG in the chart toolbar.")
-            export_panel.plotly_chart(summary, config=CHART_CONFIG)
+            export_panel.plotly_chart(summary, config=CHART_CONFIG, theme=None)
 
     with st.expander("Measurements and sources"):
         st.caption("NASA publishes uncertainty ranges and source links for some values. "
@@ -3048,7 +3147,7 @@ if st.session_state["active_view"] == "Profile":
             summary.update_layout(title="NASA Exoplanet Archive", height=250, paper_bgcolor=PAGE_BG,
                                   font_color=TEXT_COLOR, margin=dict(l=0, r=0, t=50, b=0))
             st.caption("Choose Download plot as a PNG in the chart toolbar.")
-            st.plotly_chart(summary, config=CHART_CONFIG)
+            st.plotly_chart(summary, config=CHART_CONFIG, theme=None)
 
     st.link_button(
         "Open this planet in the NASA Exoplanet Archive",

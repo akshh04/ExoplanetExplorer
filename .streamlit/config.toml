@@ -1,21 +1,22 @@
-# "Plate archive" theme: one Prussian-blue ink on cool paper, like an
-# astronomical glass plate or a cyanotype. The app's Dark switch repaints the
-# page with session CSS; this file sets the light default and the type.
+# "Plate archive" theme. Dark is the default: the page is a cyanotype, pale
+# ink on deep Prussian blue, so Streamlit's own widgets (tables, menus,
+# dialogs) render dark natively. The app's Dark switch repaints the page with
+# session CSS for the light version: Prussian ink on cool paper.
 [theme]
-base = "light"
-primaryColor = "#1b2f55"
-backgroundColor = "#eef2f6"
-secondaryBackgroundColor = "#e3e9f1"
-textColor = "#1b2f55"
-linkColor = "#2b55a8"
-borderColor = "#c9d2df"
+base = "dark"
+primaryColor = "#8aa7ff"
+backgroundColor = "#0c1830"
+secondaryBackgroundColor = "#172a49"
+textColor = "#e4eaf5"
+linkColor = "#a9c1ff"
+borderColor = "#2a3d5f"
 showWidgetBorder = true
 baseRadius = "8px"
 font = "'Public Sans':https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..800;1,400&display=swap"
 headingFont = "'Bricolage Grotesque':https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap"
 
 [theme.sidebar]
-backgroundColor = "#e6ebf2"
+backgroundColor = "#101f3b"
 
 [client]
 toolbarMode = "viewer"

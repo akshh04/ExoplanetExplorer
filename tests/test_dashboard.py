@@ -94,7 +94,7 @@ class DashboardTests(unittest.TestCase):
         self.app.selectbox(key='profile_rival').select('Test World 8 b')
         self.run_app()
         self.assertIn('Test World 8 b', self.app.session_state['route_params']['compare'])
-        self.app.toggle(key='dark_mode').set_value(True)
+        self.app.toggle(key='dark_mode').set_value(False)
         self.run_app()
 
     def test_search_bookmark_comparison_and_navigation_retention(self):
