@@ -115,11 +115,11 @@ def check_dashboard(browser):
             assert catalogue_box["width"] > width * 0.90, (width, catalogue_box)
             assert search_input.bounding_box()["x"] > heading.bounding_box()["x"] + heading.bounding_box()["width"], width
             assert column_count == 3, width
-            expect(cards.locator(".catalogue-reading-label").first).to_be_visible()
         else:
             assert search_input.bounding_box()["y"] >= heading.bounding_box()["y"] + heading.bounding_box()["height"], width
             assert column_count == (1 if width <= 640 else 2), width
-            expect(cards.locator(".catalogue-reading-label").first).not_to_be_visible()
+        # Cards label their readings as a 2x2 grid at every width.
+        expect(cards.locator(".catalogue-reading-label").first).to_be_visible()
         assert overview.get_by_test_id("stMetricDelta").locator("p").evaluate_all(
             "(elements) => elements.every(element => element.scrollWidth <= element.clientWidth)"
         ), width

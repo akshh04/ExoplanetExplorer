@@ -5,6 +5,7 @@ import html
 import inspect
 import json
 import logging
+import math
 import threading
 import time
 from datetime import datetime, timezone
@@ -160,6 +161,7 @@ _mode_overrides = f"""
     [data-baseweb="tag"] span {{ color: {TEXT_COLOR} !important; }}
     [role="listbox"], [data-baseweb="popover"] [role="listbox"] {{ background-color: {INPUT_BG} !important; }}
     hr, [data-testid="stDivider"] {{ border-color: {BORDER} !important; }}
+    [data-testid="stPopoverBody"] hr {{ margin: 0.35rem 0; }}
     [data-testid="stExpander"], [data-testid="stStatusWidget"] {{
         background-color: {CARD_BG} !important;
         border-color: {BORDER} !important;
@@ -251,8 +253,12 @@ st.markdown(
     ::selection {{ background: {ACCENT_SOFT}; color: {PAGE_BG}; }}
 
     /* ---------- Masthead: wordmark, sections and theme in one bar ---------- */
-    .st-key-masthead {{
+    /* Sticky on its wrapper: the keyed block's own parent is exactly as tall
+       as the bar, which leaves a sticky element nowhere to stick. */
+    [data-testid="stLayoutWrapper"]:has(> .st-key-masthead) {{
         position: sticky; top: 0; z-index: 99;
+    }}
+    .st-key-masthead {{
         background: {PAGE_BG};
         border-bottom: 1px solid {BORDER};
         padding: 0.45rem 1.75rem 0.45rem 0;
@@ -466,6 +472,17 @@ st.markdown(
     .catalogue-host {{ color: {MUTED_TEXT}; }}
     .catalogue-reading {{ color: {TEXT_COLOR}; font-variant-numeric: tabular-nums; }}
     .catalogue-reading-label, .catalogue-unknown-prefix {{ display: none; }}
+    /* A value never breaks from its unit ("4,181.6 / ly"); lines wrap at the dots. */
+    .catalogue-reading {{ white-space: nowrap; }}
+    /* Catalogue cards read as a labelled 2x2 grid at every width. */
+    .st-key-catalogue-results .catalogue-summary {{
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem 0.9rem;
+    }}
+    .st-key-catalogue-results .catalogue-separator {{ display: none; }}
+    .st-key-catalogue-results .catalogue-reading {{ display: grid; align-content: start; font-weight: 700; }}
+    .st-key-catalogue-results .catalogue-reading-label {{
+        display: block; font-size: 0.78rem; color: {MUTED_TEXT}; font-weight: 400;
+    }}
     .catalogue-zone {{ color: {MUTED_TEXT} !important; font-size: 0.8rem; margin: 0; }}
     .catalogue-zone.is-habitable {{ color: {HABITABLE_ACCENT} !important; font-weight: 700; }}
 
@@ -549,6 +566,20 @@ st.markdown(
     }}
     .profile-sub {{ font-size: 1rem; color: {MUTED_TEXT}; margin: 0; }}
     .profile-sub b {{ color: {TEXT_COLOR}; }}
+    .preview-plate {{
+        display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+        gap: 1rem; margin: -0.25rem 0 0.5rem;
+    }}
+    .preview-plate .profile-sub {{ font-size: 0.92rem; margin-bottom: 0.5rem; line-height: 1.45; }}
+    .st-key-preview-readings {{
+        gap: 0.5rem 1.25rem; padding-bottom: 0.75rem; flex-wrap: wrap;
+        border-bottom: 1px solid {BORDER};
+    }}
+    .st-key-preview-readings > div {{ flex: 1 1 6.5rem; min-width: 0; }}
+    .st-key-preview-readings [data-testid="stMetricValue"] {{ font-size: 1.35rem; }}
+    .st-key-preview-actions {{ flex-wrap: wrap; gap: 0.5rem; }}
+    .st-key-preview-actions > div {{ flex: 1 1 11rem; }}
+    .st-key-preview-actions button {{ width: 100%; }}
 
     /* ---------- Sidebar ---------- */
     .sidebar-brand {{ font-family: {DISPLAY_FONT}; font-size: 1.35rem; font-weight: 750; margin-bottom: 0.1rem; }}
@@ -578,14 +609,6 @@ st.markdown(
         .st-key-home-toolbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{ flex: 0 0 7rem; }}
         .st-key-home-toolbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {{ flex: 1 1 0; }}
         .st-key-home-catalogue .st-key-catalogue-results {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}
-        .st-key-home-catalogue .catalogue-summary {{
-            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem 0.9rem;
-        }}
-        .st-key-home-catalogue .catalogue-separator {{ display: none; }}
-        .st-key-home-catalogue .catalogue-reading {{ display: grid; align-content: start; font-weight: 700; }}
-        .st-key-home-catalogue .catalogue-reading-label {{
-            display: block; font-size: 0.78rem; color: {MUTED_TEXT}; font-weight: 400;
-        }}
         @container home-catalogue (max-width: 880px) {{
             .st-key-home-catalogue-header {{ grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }}
             .st-key-home-catalogue .st-key-catalogue-results {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
@@ -607,7 +630,10 @@ st.markdown(
         [data-testid="stMainBlockContainer"] {{
             padding-top: 0.25rem; padding-left: 0.85rem; padding-right: 0.85rem; padding-bottom: 3rem;
         }}
-        .st-key-masthead {{ padding: 0.55rem 3rem 0 3.1rem; margin-inline: -0.85rem; }}
+        .st-key-masthead {{
+            padding: 0.55rem 3rem 0 3.1rem; margin-inline: -0.85rem;
+            width: calc(100% + 1.7rem) !important; max-width: none;
+        }}
         .st-key-masthead [data-testid="stHorizontalBlock"] {{
             grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.75rem;
         }}
@@ -1147,6 +1173,18 @@ def transparent(fig, **layout):
             layout["legend_font_size"] = 11
         layout.setdefault("legend_itemsizing", "constant")
 
+    if ON_PHONE:
+        # Plotly's default 80px side margins take almost half a phone-width
+        # chart; automargin still makes room for tick labels and titles.
+        layout.setdefault("margin", dict(t=10, b=0, l=0, r=0))
+        if fig.layout.coloraxis.colorscale is not None:
+            # A vertical colour bar takes a third of the width: lay it
+            # across the top of the plot instead.
+            layout.update(
+                coloraxis_colorbar_orientation="h", coloraxis_colorbar_yanchor="bottom",
+                coloraxis_colorbar_y=1.02, coloraxis_colorbar_thickness=10,
+                coloraxis_colorbar_title_side="top", coloraxis_colorbar_len=1,
+            )
     fig.update_layout(
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
@@ -1161,12 +1199,17 @@ def transparent(fig, **layout):
     for axis in ("xaxis", "yaxis"):
         ax = getattr(fig.layout, axis)
         if ax.type == "log" and ax.dtick is None and ax.tickvals is None:
-            ax.tickvals = LOG_TICKS
-            ax.ticktext = [_log_tick_label(v) for v in LOG_TICKS]
+            ax.tickvals = AXIS_LOG_TICKS
+            ax.ticktext = [_log_tick_label(v) for v in AXIS_LOG_TICKS]
     return fig
 
 
+# Phones report "Mobi" in their user agent; chart framing and ticks use it.
+ON_PHONE = "Mobi" in (st.context.headers.get("User-Agent") or "")
 LOG_TICKS = [m * 10.0 ** e for e in range(-3, 6) for m in (1, 2, 5)]
+# A phone-width axis has room for one label per decade; with 1-2-5 labels
+# Plotly turns them on end to make them fit.
+AXIS_LOG_TICKS = [10.0 ** e for e in range(-3, 6)] if ON_PHONE else LOG_TICKS
 
 
 def _log_tick_label(value: float) -> str:
@@ -1178,7 +1221,7 @@ def _log_tick_label(value: float) -> str:
 CHART_CONFIG = {
     # Touch screens show "hover" toolbars permanently, over the legend; their
     # zoom and pan tools are awkward there anyway, so phones go without.
-    "displayModeBar": False if "Mobi" in (st.context.headers.get("User-Agent") or "") else "hover", "displaylogo": False, "scrollZoom": False,
+    "displayModeBar": False if ON_PHONE else "hover", "displaylogo": False, "scrollZoom": False,
     "responsive": True, "modeBarButtonsToRemove": ["lasso2d", "select2d"],
     "toImageButtonOptions": {"format": "png", "filename": "exoplanet-explorer", "scale": 2},
 }
@@ -1189,8 +1232,6 @@ CHART_CONFIG = {
 CHART_H_TALL = 460
 CHART_H_SCATTER = 510
 CHART_H_3D = 520
-# Phones report "Mobi" in their user agent; the 3D camera framing uses it.
-ON_PHONE = "Mobi" in (st.context.headers.get("User-Agent") or "")
 
 
 # --- HEADER --------------------------------------------------------------
@@ -1640,9 +1681,9 @@ def filter_fields(prefix="", values=None):
         distance_label = f"Max distance ({distance_suffix})"
         if prefix:
             displayed = st.number_input(distance_label, min_value=0.0,
-                                        max_value=MAX_DIST * distance_factor,
-                                        value=values["dist_limit"] * distance_factor,
-                                        key=keyed("display_distance"), step=1.0)
+                                        max_value=float(math.ceil(MAX_DIST * distance_factor)),
+                                        value=float(round(values["dist_limit"] * distance_factor)),
+                                        key=keyed("display_distance"), step=1.0, format="%.0f")
             filters["dist_limit"] = min(MAX_DIST, displayed / distance_factor)
         else:
             # Keep the canonical filter and shared URLs in parsecs.
@@ -1989,19 +2030,29 @@ def dismiss_card_preview():
 
 def render_planet_preview(planet, from_saved):
     name = planet[NAME]
+    status = planet[HZ_STATUS]
     st.subheader(name)
-    st.caption(f"{planet[HOST]} · {int(planet[YEAR])} · {planet[METHOD]}")
-    st.write(zone_label(planet[HZ_STATUS]))
-    st.metric("Earth similarity", measurement(planet[ESI], ".3f"))
-    if st.button("Open full profile", type="primary"):
-        open_profile(name, clear_filters=from_saved)
-        st.rerun()
+    st.html(
+        f'<div class="preview-plate">{planet_glyph(planet)}<div>'
+        f'<p class="profile-sub">Orbits <b>{html.escape(str(planet[HOST]))}</b>. Found in '
+        f'<b>{int(planet[YEAR])}</b> by <b>{html.escape(str(planet[METHOD]))}</b>.</p>'
+        f'<span class="profile-chip chip-{hz_slug(status)}">{zone_label(status)}</span></div></div>'
+    )
+    with st.container(key="preview-readings", horizontal=True):
+        st.metric("Earth similarity", measurement(planet[ESI], ".3f"))
+        st.metric("Radius", measurement(planet[RADIUS] / radius_divisor, ".2f", f" R{size_suffix}"))
+        st.metric("Temperature", measurement(planet[TEMP], ",.0f", " K"))
     tray = st.session_state["comparison_tray"]
     selected = name in tray
-    if st.button("Remove from comparison" if selected else "Add to comparison",
-                 disabled=not selected and len(tray) >= COMPARISON_LIMIT):
-        enqueue_comparison(name)
-        st.rerun()
+    with st.container(key="preview-actions", horizontal=True):
+        if st.button("Open full profile", type="primary", icon=":material/open_in_full:"):
+            open_profile(name, clear_filters=from_saved)
+            st.rerun()
+        if st.button("Remove from comparison" if selected else "Add to comparison",
+                     icon=":material/remove:" if selected else ":material/add:",
+                     disabled=not selected and len(tray) >= COMPARISON_LIMIT):
+            enqueue_comparison(name)
+            st.rerun()
 
 
 @st.dialog("Planet preview", on_dismiss=dismiss_card_preview)
@@ -2599,7 +2650,9 @@ if st.session_state["active_view"] == "3D":
 
     if td_df.empty:
         st.info("No planets in the current selection have all three parameters.")
-    elif st.radio("Display", ["3D", "2D"], horizontal=True) == "2D":
+    # A rotatable scene is cramped and fiddly at phone width, so phones open
+    # on the flat view; 3D stays one tap away.
+    elif st.radio("Display", ["3D", "2D"], horizontal=True, index=1 if ON_PHONE else 0) == "2D":
         flat = td_df.sample(2500, random_state=42) if len(td_df) > 2500 else td_df
         fig = px.scatter(flat, x=PERIOD, y=RADIUS, color=TEMP, hover_name=NAME,
                          log_x=True, log_y=True, color_continuous_scale=TEMP_SCALE,
@@ -2657,8 +2710,8 @@ if st.session_state["active_view"] == "3D":
             scene_kwargs[f"scene_{axis}_showgrid"] = True
             scene_kwargs[f"scene_{axis}_gridwidth"] = 1
         for axis in ("xaxis", "yaxis"):  # the two log axes
-            scene_kwargs[f"scene_{axis}_tickvals"] = LOG_TICKS
-            scene_kwargs[f"scene_{axis}_ticktext"] = [_log_tick_label(v) for v in LOG_TICKS]
+            scene_kwargs[f"scene_{axis}_tickvals"] = AXIS_LOG_TICKS
+            scene_kwargs[f"scene_{axis}_ticktext"] = [_log_tick_label(v) for v in AXIS_LOG_TICKS]
         fig.update_layout(
             template=PLATE_TEMPLATE,
             paper_bgcolor="rgba(0,0,0,0)",
