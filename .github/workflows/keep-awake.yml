@@ -1,0 +1,48 @@
+name: Keep dashboard awake
+
+# Streamlit Community Cloud puts apps to sleep after about 12 hours without a
+# real visit. A Chromium visit every 6 hours counts as traffic, so the app
+# should stay awake; if it is asleep anyway, the script clicks the wake-up button.
+on:
+  schedule:
+    - cron: '23 */6 * * *'  # 00:23, 06:23, 12:23, 18:23 UTC (GitHub may start it late)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write  # only used to keep this schedule enabled
+
+concurrency:
+  group: keep-dashboard-awake
+  cancel-in-progress: false
+
+jobs:
+  visit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install browser
+        run: |
+          python -m pip install playwright==1.65.2
+          python -m playwright install --with-deps chromium
+      - name: Visit dashboard (wake it if asleep)
+        run: python -u scripts/visit_site.py
+      - name: Save browser diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-visit-diagnostics
+          path: visit-results/
+          retention-days: 7
+      # GitHub turns off schedules in public repos after 60 days without
+      # activity. Re-enabling the workflow through the API keeps it running.
+      - name: Keep this schedule enabled
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-awake.yml/enable"

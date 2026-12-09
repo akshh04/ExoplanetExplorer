@@ -118,6 +118,7 @@ GitHub Actions runs both suites on pull requests and pushes to `main`.
 | `archive_cache.py`, `data_contract.py` | Snapshot storage and required NASA columns |
 | `explorer_browser.py`, `browser_state.js` | Browser preferences, keyboard shortcuts, and navigation history |
 | `tests/` | Synthetic archive fixture, regression tests, and Chromium checks |
+| `scripts/visit_site.py` | Browser visit that keeps the hosted catalogue awake |
 
 See the [interface overview](docs/UI_ROADMAP.md) for the features available across screen sizes.
 
@@ -126,6 +127,12 @@ See the [interface overview](docs/UI_ROADMAP.md) for the features available acro
 The live app is hosted on **Streamlit Community Cloud** at <https://exoexplorer.streamlit.app/>.
 Community Cloud can put inactive apps to sleep. If that happens, open the site and use its wake-up
 button.
+
+The **Keep dashboard awake** workflow ([`.github/workflows/keep-awake.yml`](.github/workflows/keep-awake.yml))
+opens the app in Chromium every 6 hours, which counts as a visit and stops it falling asleep. If it is
+asleep anyway, [`scripts/visit_site.py`](scripts/visit_site.py) clicks the wake-up button. Each run's
+summary says whether the app was already awake or had to be woken. Run it any time from
+**Actions → Keep dashboard awake → Run workflow**. GitHub can start scheduled runs late.
 
 ## Data attribution
 
