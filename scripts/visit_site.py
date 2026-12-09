@@ -4,12 +4,11 @@ A real browser visit counts as traffic, so regular runs stop Community Cloud fro
 putting the app to sleep. The result says whether the app was already awake.
 """
 
-import os
-
 import json
-from pathlib import Path
+import os
 import re
 import time
+from pathlib import Path
 from urllib.parse import urlsplit
 
 from playwright.sync_api import Error, sync_playwright

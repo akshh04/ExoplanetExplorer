@@ -137,7 +137,7 @@ _mode_overrides = f"""
         color: {TEXT_COLOR} !important;
     }}
     a {{ color: {LINK_COLOR} !important; }}
-    [data-testid="stCaptionContainer"], .hero-sub {{ color: {MUTED_TEXT} !important; }}
+    [data-testid="stCaptionContainer"] {{ color: {MUTED_TEXT} !important; }}
     [data-testid="stMetricLabel"] p {{ color: {MUTED_TEXT} !important; }}
     [data-testid="stMetricValue"], [data-testid="stMetricDelta"] {{ color: {TEXT_COLOR} !important; }}
     [data-baseweb="select"] > div, [data-baseweb="input"] > div, [data-baseweb="base-input"],
@@ -281,7 +281,6 @@ st.markdown(
         background: radial-gradient(circle at 34% 32%, #ffd9a0 0 18%, #e9873d 55%, #9a3b1f 100%);
         box-shadow: 0 0 0 2px {PAGE_BG}, 0 0 0 3px {ACCENT_SOFT};
     }}
-    .hero-sub {{ display: none; }}
     .st-key-masthead [data-testid="stToggle"] {{ justify-content: flex-end; }}
     .st-key-masthead [data-testid="stToggle"] p {{ font-size: 0.875rem; color: {MUTED_TEXT}; }}
 
@@ -582,8 +581,6 @@ st.markdown(
     .st-key-preview-actions button {{ width: 100%; }}
 
     /* ---------- Sidebar ---------- */
-    .sidebar-brand {{ font-family: {DISPLAY_FONT}; font-size: 1.35rem; font-weight: 750; margin-bottom: 0.1rem; }}
-    .sidebar-brand-sub {{ font-size: 0.83rem; color: {MUTED_TEXT}; margin-bottom: 0.9rem; }}
     [data-testid="stSidebar"] [data-testid="stExpander"] {{ border: 1px solid {BORDER}; border-radius: 10px; margin-bottom: 0.5rem; }}
     [data-testid="stSidebar"] [data-testid="stExpander"] summary {{ font-weight: 700; font-size: 0.92rem; }}
 

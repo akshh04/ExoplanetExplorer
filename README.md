@@ -24,8 +24,12 @@ Parameters table from the [NASA Exoplanet Archive](https://exoplanetarchive.ipac
    comparison as an image.
 
 Press **/** to focus search or **F** to open filters when focus is outside a form. The app opens in
-dark mode; turn off the **Dark** switch at the right of the top bar for the light theme. Expand the sidebar for saved filters, CSV export, data
-refresh, and unit preferences. The browser remembers preferences and saved planets between visits.
+dark mode; turn off the **Dark** switch at the right of the top bar for the light theme. Expand the
+sidebar for saved filters, CSV export, data refresh, and unit preferences. The browser remembers
+preferences and saved planets between visits.
+
+On phones the top bar stays pinned while you scroll, charts drop their toolbar and lay colour
+scales and legends across the top, and the 3D page opens on its flat view.
 
 ## Science and interpretation
 
@@ -63,8 +67,8 @@ NASA data and is excluded from Git.
 
 Only the selected page renders. Large 3D and 2D views sample up to 2,500 eligible planets.
 The catalogue shows 12 planets per page with each planet’s host, radius, distance, and
-habitable-zone classification. On wider screens Explore shows a three-column grid with
-labeled measurements. The grid uses fewer columns as space narrows. Table view lets you
+habitable-zone classification. Each card labels its measurements in a two-by-two grid;
+wide screens show three columns of cards, narrowing to one on phones. Table view lets you
 choose columns and open a planet from a selected row.
 
 ## Run locally
