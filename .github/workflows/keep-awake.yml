@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: read
-  actions: write  # only used to keep this schedule enabled
 
 concurrency:
   group: keep-dashboard-awake
@@ -38,11 +37,3 @@ jobs:
           name: dashboard-visit-diagnostics
           path: visit-results/
           retention-days: 7
-      # GitHub turns off schedules in public repos after 60 days without
-      # activity. Re-enabling the workflow through the API keeps it running.
-      - name: Keep this schedule enabled
-        if: always()
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keep-awake.yml/enable"
