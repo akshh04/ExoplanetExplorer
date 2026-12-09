@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 import plotly.express as px
 import plotly.graph_objects as go
+import plotly.io as pio
 import requests
 import streamlit as st
 from sklearn.cluster import KMeans
@@ -903,7 +904,7 @@ def fetch_exoplanet_table(_sink=None) -> pd.DataFrame:
                 exc,
             )
             time.sleep(delay)
-        except requests.HTTPError as exc:
+        except requests.HTTPError:
             if response is None or response.status_code < 500 or attempt == 2:
                 LOGGER.exception("NASA archive returned an unrecoverable HTTP error")
                 raise
@@ -1040,9 +1041,26 @@ def describe_cluster(median_radius: float, median_mass: float) -> str:
     return "Super-Jupiters"
 
 
-def method_colors(methods) -> dict:
-    """Stable colour per discovery method, independent of the active filters."""
-    return {m: PALETTE[i % len(PALETTE)] for i, m in enumerate(sorted(methods))}
+def method_order(methods: pd.Series) -> list:
+    """Discovery methods, most common first (ties by name), over the whole
+    archive so colours and legend order don't shift with the filters."""
+    counts = methods.value_counts()
+    return sorted(counts.index, key=lambda m: (-counts[m], m))
+
+
+def method_colors(ordered_methods) -> dict:
+    """The palette's strongest colours go to the most common methods."""
+    return {m: PALETTE[i % len(PALETTE)] for i, m in enumerate(ordered_methods)}
+
+
+# Bar and area fills: the main methods (Transit is ~75% of the archive) stay
+# solid; only the rarer ones carry a pattern, as a second cue beside colour.
+_PATTERNS = ["/", "\\", "x", ".", "+", "-", "|"]
+
+
+def method_patterns(ordered_methods, solid: int = 4) -> dict:
+    return {m: "" if i < solid else _PATTERNS[(i - solid) % len(_PATTERNS)]
+            for i, m in enumerate(ordered_methods)}
 
 
 # Continuous scales chosen to stay visible on navy as well as on paper
@@ -1060,21 +1078,34 @@ _SCENE_AXIS = dict(
     showbackground=True, backgroundcolor=CARD_BG,
     tickfont=dict(color=MUTED_TEXT, size=11), title=dict(font=dict(color=CHART_FONT, size=12)),
 )
-PLATE_TEMPLATE = go.layout.Template(layout=dict(
-    font=dict(family="Public Sans, system-ui, sans-serif", color=CHART_FONT, size=13),
-    paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
-    colorway=PALETTE,
-    hoverlabel=dict(bgcolor=CARD_BG, bordercolor=BORDER,
-                    font=dict(color=TEXT_COLOR, family="Public Sans, system-ui, sans-serif", size=13)),
-    xaxis=_AXIS, yaxis=_AXIS,
-    legend=dict(font=dict(color=CHART_FONT, size=12), bgcolor="rgba(0,0,0,0)", title=dict(text="")),
-    modebar=dict(bgcolor="rgba(0,0,0,0)", color=MUTED_TEXT, activecolor=TEXT_COLOR),
-    coloraxis=dict(colorscale=TEMP_SCALE, colorbar=dict(
-        outlinewidth=0, tickfont=dict(color=MUTED_TEXT), title=dict(font=dict(color=CHART_FONT)))),
-    scene=dict(xaxis=_SCENE_AXIS, yaxis=_SCENE_AXIS, zaxis=_SCENE_AXIS, bgcolor="rgba(0,0,0,0)"),
-    annotationdefaults=dict(font=dict(color=CHART_FONT)),
-    bargap=0.3,
-))
+# Every figure gets the session's own template in transparent(); without this,
+# Plotly Express would first build and apply its large default template to
+# each figure only for it to be replaced. Process-wide, but the same value for
+# every session, so it is safe to set here.
+pio.templates.default = "none"
+
+
+@st.cache_resource(show_spinner=False)
+def plate_template(dark: bool) -> go.layout.Template:
+    """Built once per theme rather than on every rerun."""
+    return go.layout.Template(layout=dict(
+        font=dict(family="Public Sans, system-ui, sans-serif", color=CHART_FONT, size=13),
+        paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+        colorway=PALETTE,
+        hoverlabel=dict(bgcolor=CARD_BG, bordercolor=BORDER,
+                        font=dict(color=TEXT_COLOR, family="Public Sans, system-ui, sans-serif", size=13)),
+        xaxis=_AXIS, yaxis=_AXIS,
+        legend=dict(font=dict(color=CHART_FONT, size=12), bgcolor="rgba(0,0,0,0)", title=dict(text="")),
+        modebar=dict(bgcolor="rgba(0,0,0,0)", color=MUTED_TEXT, activecolor=TEXT_COLOR),
+        coloraxis=dict(colorscale=TEMP_SCALE, colorbar=dict(
+            outlinewidth=0, tickfont=dict(color=MUTED_TEXT), title=dict(font=dict(color=CHART_FONT)))),
+        scene=dict(xaxis=_SCENE_AXIS, yaxis=_SCENE_AXIS, zaxis=_SCENE_AXIS, bgcolor="rgba(0,0,0,0)"),
+        annotationdefaults=dict(font=dict(color=CHART_FONT)),
+        bargap=0.3,
+    ))
+
+
+PLATE_TEMPLATE = plate_template(IS_DARK)
 
 
 def transparent(fig, **layout):
@@ -1090,6 +1121,7 @@ def transparent(fig, **layout):
     # reserve bottom margin for it (Plotly does not grow the margin itself for
     # an out-of-plot legend).
     if layout.get("showlegend", True):
+        caller_entrywidth = "legend_entrywidth" in layout
         # Above the plot rather than below it: underneath, Plotly's automargin
         # packs the key hard against the x-axis title with a fixed ~4px gap
         # that no margin or standoff setting will widen.
@@ -1108,6 +1140,11 @@ def transparent(fig, **layout):
         # ("Orbital Brightness") clears the next column, narrow enough to
         # still lay out in two columns rather than one tall stack.
         layout.setdefault("legend_entrywidth", 170)
+        if ON_PHONE and not caller_entrywidth:
+            # Two columns on a phone instead of one tall stack: two 170px
+            # entries (plus their symbols) no longer fit beside each other.
+            layout["legend_entrywidth"] = 100
+            layout["legend_font_size"] = 11
         layout.setdefault("legend_itemsizing", "constant")
 
     fig.update_layout(
@@ -1139,7 +1176,9 @@ def _log_tick_label(value: float) -> str:
 
 
 CHART_CONFIG = {
-    "displayModeBar": "hover", "displaylogo": False, "scrollZoom": False,
+    # Touch screens show "hover" toolbars permanently, over the legend; their
+    # zoom and pan tools are awkward there anyway, so phones go without.
+    "displayModeBar": False if "Mobi" in (st.context.headers.get("User-Agent") or "") else "hover", "displaylogo": False, "scrollZoom": False,
     "responsive": True, "modeBarButtonsToRemove": ["lasso2d", "select2d"],
     "toImageButtonOptions": {"format": "png", "filename": "exoplanet-explorer", "scale": 2},
 }
@@ -1213,6 +1252,17 @@ def load_with_progress():
     return result["df"]
 
 
+@st.cache_data(show_spinner=False, max_entries=2)
+def load_snapshot(version: str, modified_ns: int) -> pd.DataFrame:
+    """The saved NASA snapshot, parsed once per file version rather than on
+    every rerun while the live archive is unreachable. Both arguments only key
+    the cache: the habitability maths and the file's modification time."""
+    cached_csv, fetched_at = archive_cache.read()
+    frame = add_habitability_columns(parse_archive(cached_csv))
+    frame.attrs["fetched_at"] = fetched_at.isoformat()
+    return frame
+
+
 loader = st.empty()
 archive_problem = None
 try:
@@ -1227,9 +1277,7 @@ except Exception as exc:
         st.session_state["archive_failure"] = (time.monotonic(), exc)
     archive_problem = exc
     try:
-        cached_csv, fetched_at = archive_cache.read()
-        df = add_habitability_columns(parse_archive(cached_csv))
-        df.attrs["fetched_at"] = fetched_at.isoformat()
+        df = load_snapshot(HAB_VERSION, archive_cache.path().stat().st_mtime_ns)
     except (OSError, ValueError, KeyError, TypeError, EOFError):
         df = None
 loader.empty()
@@ -1264,7 +1312,10 @@ if archive_problem is not None:
 LOGGER.info("Dashboard data ready: %d planets", len(df))
 
 planet_names = frozenset(df[NAME])
-COLOR_MAP = method_colors(df[METHOD_SHORT].unique())
+METHOD_ORDER = method_order(df[METHOD_SHORT])
+COLOR_MAP = method_colors(METHOD_ORDER)
+PATTERN_MAP = method_patterns(METHOD_ORDER)
+METHOD_CATEGORIES = {METHOD_SHORT: METHOD_ORDER}
 YEAR_MIN, YEAR_MAX = int(df[YEAR].min()), int(df[YEAR].max())
 ALL_METHODS = sorted(df[METHOD].unique())
 MAX_DIST = max(50.0, float(np.ceil(df[DISTANCE].max() / 100) * 100))
@@ -1901,10 +1952,16 @@ if not fdf.empty and view in {*CHART_VIEWS, "Profile"}:
 if active_filters and view != "Explore":
     st.button("Clear all filters", on_click=reset_filters, key="clear_active_filters")
 
+def csv_download(frame: pd.DataFrame):
+    """Deferred CSV for st.download_button: built only when the button is
+    clicked, not serialised on every rerun of the page."""
+    return lambda: frame.to_csv(index=False).encode("utf-8")
+
+
 with st.sidebar:
     st.caption(f"{len(fdf):,} of {len(df):,} planets match your filters.")
     st.download_button(
-        "Download selection (CSV)", data=fdf.to_csv(index=False).encode("utf-8"),
+        "Download selection (CSV)", data=csv_download(fdf),
         file_name="exoplanets_filtered.csv", mime="text/csv", width="stretch",
     )
 
@@ -2237,7 +2294,8 @@ if st.session_state["active_view"] == "Trends":
         plot_df = pivot.reset_index().melt(
             id_vars=YEAR, var_name=METHOD_SHORT, value_name="Count"
         )
-        fig = px.area(plot_df, x=YEAR, y="Count", color=METHOD_SHORT, color_discrete_map=COLOR_MAP, pattern_shape=METHOD_SHORT)
+        fig = px.area(plot_df, x=YEAR, y="Count", color=METHOD_SHORT, color_discrete_map=COLOR_MAP, pattern_shape=METHOD_SHORT,
+                      pattern_shape_map=PATTERN_MAP, category_orders=METHOD_CATEGORIES)
         y_title = "Planets known (cumulative)"
     else:
         plot_df = yearly.copy()
@@ -2246,7 +2304,8 @@ if st.session_state["active_view"] == "Trends":
             totals = plot_df.groupby(YEAR)["Count"].transform("sum")
             plot_df["Count"] = plot_df["Count"] / totals * 100
             y_title = "Share of discoveries (%)"
-        fig = px.bar(plot_df, x=YEAR, y="Count", color=METHOD_SHORT, color_discrete_map=COLOR_MAP, pattern_shape=METHOD_SHORT)
+        fig = px.bar(plot_df, x=YEAR, y="Count", color=METHOD_SHORT, color_discrete_map=COLOR_MAP, pattern_shape=METHOD_SHORT,
+                      pattern_shape_map=PATTERN_MAP, category_orders=METHOD_CATEGORIES)
 
     transparent(
         fig,
@@ -2262,7 +2321,9 @@ if st.session_state["active_view"] == "Trends":
         trend_panel.plotly_chart(fig, config=CHART_CONFIG, theme=None)
         methods = yearly.groupby(METHOD_SHORT)["Count"].sum().sort_values().reset_index()
         method_chart = px.bar(methods, x="Count", y=METHOD_SHORT, orientation="h",
-                              color=METHOD_SHORT, color_discrete_map=COLOR_MAP)
+                              color=METHOD_SHORT, color_discrete_map=COLOR_MAP,
+                              # Horizontal bars list from the bottom up.
+                              category_orders={METHOD_SHORT: METHOD_ORDER[::-1]})
         transparent(method_chart, height=CHART_H_TALL, showlegend=False,
                     xaxis_title="Planet discoveries", yaxis_title="Discovery method")
         method_panel.plotly_chart(method_chart, config=CHART_CONFIG, theme=None)
@@ -2285,19 +2346,32 @@ if st.session_state["active_view"] == "Trends":
 
     st.caption("Discovery methods favour different planet sizes, periods and viewing angles.")
     chart_table(plot_df, "View discovery chart data")
-    with st.expander("Discovery facilities"):
-        facilities = fdf.dropna(subset=["disc_facility"])
-        counts = facilities["disc_facility"].value_counts().head(12)
-        if not counts.empty:
-            selected_facility = st.selectbox("Facility or mission", counts.index.tolist())
-            timeline = (facilities[facilities["disc_facility"] == selected_facility]
-                        .groupby(YEAR).size().rename("Discoveries").reset_index())
-            cols = st.columns(2) if st.checkbox("Show chart and table side by side") else None
-            figure_area, table_area = cols if cols else (st.container(), st.container())
-            figure_area.line_chart(timeline, x=YEAR, y="Discoveries", y_label="Planet discoveries")
-            table_area.dataframe(timeline, hide_index=True)
-        else:
-            st.info("NASA has not supplied facility data for this selection.")
+    # Built only while open: a collapsed expander's contents still run.
+    facilities_panel = st.expander("Discovery facilities", on_change="rerun")
+    if facilities_panel.open:
+        with facilities_panel:
+            facilities = fdf.dropna(subset=["disc_facility"])
+            counts = facilities["disc_facility"].value_counts().head(12)
+            if not counts.empty:
+                selected_facility = st.selectbox("Facility or mission", counts.index.tolist())
+                timeline = (facilities[facilities["disc_facility"] == selected_facility]
+                            .groupby(YEAR).size().rename("Discoveries").reset_index()
+                            .astype({YEAR: int}))
+                cols = st.columns(2) if st.checkbox("Show chart and table side by side") else None
+                figure_area, table_area = cols if cols else (st.container(), st.container())
+                facility_chart = go.Figure(go.Scatter(
+                    x=timeline[YEAR], y=timeline["Discoveries"], mode="lines+markers",
+                    line=dict(color=PALETTE[0], width=2), marker=dict(size=6),
+                    hovertemplate="%{x}: %{y:,} planets<extra></extra>",
+                ))
+                transparent(facility_chart, height=300, showlegend=False,
+                            margin=dict(t=10, b=0, l=0, r=0),
+                            xaxis_title="Year", yaxis_title="Planet discoveries")
+                facility_chart.update_xaxes(tickformat="d")
+                figure_area.plotly_chart(facility_chart, width="stretch", config=CHART_CONFIG, theme=None)
+                table_area.dataframe(timeline, hide_index=True)
+            else:
+                st.info("NASA has not supplied facility data for this selection.")
     with st.expander("Recent catalogue releases"):
         st.caption("The first release date in NASA’s Planetary Systems table is distinct from its discovery year.")
         if st.button("Load NASA release dates"):
@@ -2335,7 +2409,7 @@ if st.session_state["active_view"] == "Orbits":
     with ctrl3:
         show_solar = st.checkbox("Solar System", value=True)
 
-    scatter_df = fdf[
+    scatter_df = fdf[[NAME, PERIOD, RADIUS, METHOD, METHOD_SHORT, TEMP, DISTANCE]][
         fdf[RADIUS].between(*radius_range)
         & (fdf[PERIOD] <= period_limit)
         & (fdf[RADIUS] > 0)
@@ -2351,6 +2425,7 @@ if st.session_state["active_view"] == "Orbits":
             y=RADIUS,
             color=METHOD_SHORT,
             color_discrete_map=COLOR_MAP,
+            category_orders=METHOD_CATEGORIES,
             hover_name=NAME,
             custom_data=[NAME],
             hover_data={TEMP: ":.0f", DISTANCE: ":.1f"},
@@ -2549,7 +2624,7 @@ if st.session_state["active_view"] == "3D":
         )
 
         kwargs = (
-            dict(color=METHOD_SHORT, color_discrete_map=COLOR_MAP)
+            dict(color=METHOD_SHORT, color_discrete_map=COLOR_MAP, category_orders=METHOD_CATEGORIES)
             if color_by == METHOD
             else dict(color=TEMP, color_continuous_scale=TEMP_SCALE)
         )
@@ -2764,15 +2839,14 @@ if st.session_state["active_view"] == "Habitable":
         d1, d2 = st.columns(2)
         d1.download_button(
             "Download these candidates (CSV)", icon=":material/download:",
-            data=candidates[columns].to_csv(index=False).encode("utf-8"),
+            data=csv_download(candidates[columns]),
             file_name="temperate_candidates.csv",
             mime="text/csv",
             width="stretch",
         )
         d2.download_button(
             "Download full filtered dataset (CSV)", icon=":material/download:",
-            data=fdf.drop(columns=[HZ_INNER_OPT, HZ_OUTER_OPT])
-                    .to_csv(index=False).encode("utf-8"),
+            data=csv_download(fdf.drop(columns=[HZ_INNER_OPT, HZ_OUTER_OPT])),
             file_name="exoplanets_filtered.csv",
             mime="text/csv",
             width="stretch",
