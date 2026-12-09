@@ -2093,10 +2093,15 @@ def render_catalogue(is_saved, home_query="", home_options=None):
                     with st.container(key=f"planet-card-{planet_row[NAME]}", border=True, gap="xxsmall"):
                         show_summary_card(planet_row, is_saved)
             if last_page:
-                previous, position, next_page = st.columns(3, vertical_alignment="center")
-                previous.button("Previous", disabled=page == 0, on_click=change_page, args=(page_key, page - 1))
-                position.caption(f"Page {page + 1} of {last_page + 1}")
-                next_page.button("Next", disabled=page == last_page, on_click=change_page, args=(page_key, page + 1))
+                # One row at every width: Previous at the left edge of the card
+                # grid, the page count centred, Next at the right edge.
+                with st.container(key="catalogue-pager", horizontal=True, wrap=False,
+                                  horizontal_alignment="distribute", vertical_alignment="center"):
+                    st.button("Previous", icon=":material/chevron_left:", disabled=page == 0,
+                              on_click=change_page, args=(page_key, page - 1))
+                    st.caption(f"Page {page + 1} of {last_page + 1}", width="content")
+                    st.button("Next", icon=":material/chevron_right:", icon_position="right",
+                              disabled=page == last_page, on_click=change_page, args=(page_key, page + 1))
             preview_name = st.session_state.get("card_preview_planet")
             if preview_name and not (feedback_requested or st.session_state.get("filter_dialog_open")):
                 matching = catalogue[catalogue[NAME] == preview_name]
