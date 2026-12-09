@@ -91,27 +91,36 @@ browser_route = st.container(key="browser-route")
 st.session_state.setdefault("dark_mode", False)
 IS_DARK = st.session_state["dark_mode"]
 
+# "Plate archive": the page is printed in one ink, Prussian blue, on cool
+# paper, the way astronomical glass plates and cyanotypes were. Colour is kept
+# for data, so a planet's disc, its habitable-zone track and the charts are
+# the only saturated things on screen. Dark mode is the cyanotype negative.
 if IS_DARK:
-    PAGE_BG, SIDEBAR_BG, CARD_BG = "#0e1117", "#161b22", "#1c2129"
-    TEXT_COLOR, MUTED_TEXT, BORDER = "#e6edf3", "#9aa4b2", "rgba(230,237,243,0.16)"
-    INPUT_BG = "#20262f"
-    CHART_FONT, CHART_GRID = "#e6edf3", "rgba(230,237,243,0.15)"
-    ACCENT_SOFT, SHADOW = "rgba(167,139,250,0.55)", "rgba(0,0,0,0.45)"
-    HOVER_TINT, FOCUS_RING = "rgba(230,237,243,0.07)", "#a78bfa"
-    LINK_COLOR = "#7dd3fc"
-    OVERVIEW_TINT, HABITABLE_ACCENT, HABITABLE_TINT = "#1c1730", "#5eead4", "#15312e"
+    PAGE_BG, SIDEBAR_BG, CARD_BG = "#0c1830", "#101f3b", "#13243f"
+    TEXT_COLOR, MUTED_TEXT, BORDER = "#e4eaf5", "#9eabc4", "rgba(228,234,245,0.15)"
+    INPUT_BG = "#172a49"
+    CHART_FONT, CHART_GRID = "#e4eaf5", "rgba(228,234,245,0.12)"
+    ACCENT_SOFT, SHADOW = "#5d77a8", "rgba(0,0,0,0.35)"
+    HOVER_TINT, FOCUS_RING = "rgba(228,234,245,0.06)", "#a9c1ff"
+    LINK_COLOR = "#a9c1ff"
+    OVERVIEW_TINT, HABITABLE_ACCENT, HABITABLE_TINT = "#172a49", "#62d6ab", "#123a31"
+    INK_FILL, INK_ON_FILL = "#e4eaf5", "#0c1830"
 else:
-    PAGE_BG, SIDEBAR_BG, CARD_BG = "#ffffff", "#f7f8fb", "#ffffff"
-    TEXT_COLOR, MUTED_TEXT, BORDER = "#31333f", "#5c6470", "rgba(49,51,63,0.16)"
+    PAGE_BG, SIDEBAR_BG, CARD_BG = "#eef2f6", "#e6ebf2", "#fbfcfd"
+    TEXT_COLOR, MUTED_TEXT, BORDER = "#1b2f55", "#56627c", "#c9d2df"
     INPUT_BG = "#ffffff"
-    CHART_FONT, CHART_GRID = "#31333f", "rgba(49,51,63,0.12)"
-    ACCENT_SOFT, SHADOW = "rgba(124,58,237,0.45)", "rgba(15,23,42,0.10)"
-    HOVER_TINT, FOCUS_RING = "rgba(49,51,63,0.05)", "#7c3aed"
-    LINK_COLOR = "#0284c7"
-    OVERVIEW_TINT, HABITABLE_ACCENT, HABITABLE_TINT = "#f7f3ff", "#0f766e", "#e6f6f3"
+    CHART_FONT, CHART_GRID = "#1b2f55", "rgba(27,47,85,0.11)"
+    ACCENT_SOFT, SHADOW = "#8fa3c7", "rgba(27,47,85,0.10)"
+    HOVER_TINT, FOCUS_RING = "rgba(27,47,85,0.05)", "#2b55a8"
+    LINK_COLOR = "#2b55a8"
+    OVERVIEW_TINT, HABITABLE_ACCENT, HABITABLE_TINT = "#e3e9f1", "#0f7a5c", "#dcefe7"
+    INK_FILL, INK_ON_FILL = "#1b2f55", "#fbfcfd"
+
+DISPLAY_FONT = "'Bricolage Grotesque', 'Public Sans', 'Segoe UI Symbol', 'Apple Symbols', system-ui, sans-serif"
+BODY_FONT = "'Public Sans', system-ui, sans-serif"
 
 _dark_overrides = f"""
-    html, body, .stApp, [data-testid="stHeader"], [data-testid="stAppViewContainer"] {{
+    html, body, .stApp, [data-testid="stAppViewContainer"] {{
         background-color: {PAGE_BG} !important;
         color: {TEXT_COLOR} !important;
     }}
@@ -122,12 +131,10 @@ _dark_overrides = f"""
     h1, h2, h3, h4, h5, h6, p, span, label, li, [data-testid="stMarkdownContainer"] {{
         color: {TEXT_COLOR} !important;
     }}
-    a {{ color: #7dd3fc !important; }}
+    a {{ color: {LINK_COLOR} !important; }}
     [data-testid="stCaptionContainer"], .hero-sub {{ color: {MUTED_TEXT} !important; }}
-    [data-testid="stMetric"] {{ background-color: {CARD_BG} !important; border-color: {BORDER} !important; }}
     [data-testid="stMetricLabel"] p {{ color: {MUTED_TEXT} !important; }}
     [data-testid="stMetricValue"], [data-testid="stMetricDelta"] {{ color: {TEXT_COLOR} !important; }}
-    .st-key-home-overview [data-testid="stMetricDelta"] {{ background: #2b3141 !important; }}
     [data-baseweb="select"] > div, [data-baseweb="input"] > div, [data-baseweb="base-input"],
     textarea, input[type="text"] {{
         background-color: {INPUT_BG} !important;
@@ -143,15 +150,11 @@ _dark_overrides = f"""
         color: {TEXT_COLOR} !important;
     }}
     [data-testid="stTooltipIcon"] button {{ color: {MUTED_TEXT} !important; }}
-    .st-key-home-overview [data-testid="stTooltipIcon"] svg {{ stroke: {MUTED_TEXT} !important; }}
+    [data-testid="stTooltipIcon"] svg {{ stroke: {MUTED_TEXT} !important; }}
     [data-testid="stDataFrame"] canvas {{ filter: invert(0.9) hue-rotate(180deg); }}
-    [role="option"]:hover, [role="option"][data-focused="true"] {{ background-color: #334155 !important; }}
-    [data-baseweb="tag"] {{ background-color: #334155 !important; }}
+    [role="option"]:hover, [role="option"][data-focused="true"] {{ background-color: #213a63 !important; }}
+    [data-baseweb="tag"] {{ background-color: #213a63 !important; }}
     [role="listbox"], [data-baseweb="popover"] [role="listbox"] {{ background-color: {INPUT_BG} !important; }}
-    [data-testid="stDataFrame"], [data-testid="stDataFrame"] > div {{
-        border-radius: 10px;
-        border: 1px solid {BORDER};
-    }}
     hr, [data-testid="stDivider"] {{ border-color: {BORDER} !important; }}
     [data-testid="stExpander"], [data-testid="stStatusWidget"] {{
         background-color: {CARD_BG} !important;
@@ -162,533 +165,476 @@ _dark_overrides = f"""
         color: {TEXT_COLOR} !important;
         border-color: {BORDER} !important;
     }}
+    button[kind="primary"], [data-testid="stBaseButton-primary"] {{
+        background-color: {INK_FILL} !important;
+        border-color: {INK_FILL} !important;
+    }}
+    button[kind="primary"] p, [data-testid="stBaseButton-primary"] p {{ color: {INK_ON_FILL} !important; }}
+    [data-testid="stCheckbox"] span, [data-baseweb="checkbox"] span {{ border-color: {MUTED_TEXT}; }}
 """ if IS_DARK else ""
 
 st.markdown(
     f"""
 <style>
-    .st-key-browser-state, [data-testid="stLayoutWrapper"]:has(> .st-key-browser-route) {{
+    /* ---------- Plumbing (never shown) ---------- */
+    .st-key-browser-state, [data-testid="stLayoutWrapper"]:has(> .st-key-browser-route),
+    [data-testid="stLayoutWrapper"]:has(> .st-key-browser-state),
+    [data-testid="stElementContainer"]:has(> [data-testid="stMarkdown"] style):not(:has(p, h1, h2, h3, h4, h5, li)) {{
         display: none;
     }}
+
     .st-key-catalogue-preview {{ scroll-margin-top: 10rem; }}
     .st-key-catalogue-preview h4 {{ padding-top: 0; }}
-    .st-key-results-controls p {{ margin-bottom: 0; }}
-    [data-testid="stMainBlockContainer"]:has(.st-key-home-toolbar) {{ max-width: 1120px; padding-top: 2.75rem; }}
-    .st-key-home-toolbar [data-baseweb="input"] {{ min-height: 44px; }}
-    .st-key-home-toolbar [data-testid="stPopover"] button {{ min-height: 44px; }}
-    .hero-title .brand-accent {{ color: {FOCUS_RING} !important; }}
-    .st-key-home-toolbar .st-key-open_filters button[kind] {{
-        color: {FOCUS_RING} !important; border-color: {ACCENT_SOFT} !important;
+
+    /* ---------- Page ---------- */
+    .stApp, [data-testid="stAppViewContainer"] {{ background: {PAGE_BG}; }}
+    /* Streamlit's header floats over the masthead; only its buttons take clicks. */
+    [data-testid="stHeader"], [data-testid="stHeader"] * {{ background: transparent; pointer-events: none; }}
+    [data-testid="stHeader"] button, [data-testid="stHeader"] button *,
+    [data-testid="stHeader"] a {{ pointer-events: auto; }}
+    [data-testid="stMainBlockContainer"] {{ max-width: 1440px; padding-top: 0; }}
+    [data-baseweb="input"] > div, [data-baseweb="select"] > div, [data-baseweb="input"] input,
+    [data-testid="stSelectbox"] [role="group"], [data-testid="stMultiSelect"] [role="group"] {{
+        background-color: {INPUT_BG} !important;
     }}
+    .earth-sym {{ font-family: "Segoe UI Symbol", "DejaVu Sans", sans-serif; font-size: 0.78em; margin-left: 0.05em; }}
+    h1, h2, h3, h4 {{ font-family: {DISPLAY_FONT}; letter-spacing: -0.02em; }}
+    h2, h3 {{ font-weight: 700; font-variation-settings: "wdth" 88; }}
+    [data-testid="stMarkdownContainer"] h5 {{
+        margin-top: 1.6rem; margin-bottom: 0.4rem;
+        font-size: 1.05rem; font-weight: 700; font-family: {DISPLAY_FONT};
+    }}
+    a, a:visited {{ color: {LINK_COLOR}; text-underline-offset: 3px; }}
+    ::selection {{ background: {ACCENT_SOFT}; color: {PAGE_BG}; }}
+
+    /* ---------- Masthead: wordmark, sections and theme in one bar ---------- */
+    .st-key-masthead {{
+        position: sticky; top: 0; z-index: 99;
+        background: {PAGE_BG};
+        border-bottom: 1px solid {BORDER};
+        padding: 0.45rem 1.75rem 0.45rem 0;
+    }}
+    .st-key-masthead [data-testid="stHorizontalBlock"] {{
+        display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+        align-items: center; gap: clamp(1rem, 3vw, 3rem);
+    }}
+    .st-key-masthead [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{ width: auto !important; min-width: 0 !important; flex: none !important; }}
+    h1.hero-title {{
+        font-family: {DISPLAY_FONT};
+        font-size: 1.45rem !important; font-weight: 800;
+        font-variation-settings: "wdth" 78, "opsz" 48;
+        line-height: 1; letter-spacing: -0.01em;
+        color: {TEXT_COLOR}; margin: 0; padding: 0; white-space: nowrap;
+    }}
+    h1.hero-title .brand-mark {{
+        display: inline-block; width: 0.78em; height: 0.78em; margin-right: 0.38em;
+        border-radius: 50%; vertical-align: -0.04em;
+        background: radial-gradient(circle at 34% 32%, #ffd9a0 0 18%, #e9873d 55%, #9a3b1f 100%);
+        box-shadow: 0 0 0 2px {PAGE_BG}, 0 0 0 3px {ACCENT_SOFT};
+    }}
+    .hero-sub {{ display: none; }}
+    .st-key-masthead [data-testid="stToggle"] {{ justify-content: flex-end; }}
+    .st-key-masthead [data-testid="stToggle"] p {{ font-size: 0.875rem; color: {MUTED_TEXT}; }}
+
+    /* Section navigation: text tabs set in the display face, ink underline. */
+    .st-key-explorer-navigation [role="radiogroup"] {{
+        display: flex; gap: clamp(0.25rem, 1.5vw, 1.25rem); width: 100%;
+    }}
+    .st-key-explorer-navigation [role="radiogroup"] label,
+    .st-key-chart-navigation [role="radiogroup"] label {{
+        display: flex; align-items: center; justify-content: center;
+        min-height: 44px; margin: 0; padding: 0.35rem 0.6rem;
+        color: {MUTED_TEXT}; border-radius: 6px; cursor: pointer;
+        border: 0; box-shadow: inset 0 -2px 0 transparent;
+        transition: color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+    }}
+    .st-key-explorer-navigation [role="radiogroup"] label > div > div:first-child,
+    .st-key-chart-navigation [role="radiogroup"] label > div > div:first-child {{ display: none; }}
+    .st-key-explorer-navigation label p {{
+        font-family: {DISPLAY_FONT}; font-size: 1.02rem; font-weight: 600;
+        font-variation-settings: "wdth" 90; color: {MUTED_TEXT} !important;
+    }}
+    .st-key-explorer-navigation label:hover, .st-key-chart-navigation label:hover {{ background: {HOVER_TINT}; }}
+    .st-key-explorer-navigation label:has(input:checked) {{
+        box-shadow: inset 0 -3px 0 {TEXT_COLOR}; border-radius: 6px 6px 0 0;
+    }}
+    .st-key-explorer-navigation label:has(input:checked) p {{ color: {TEXT_COLOR} !important; font-weight: 750; }}
+    .st-key-explorer-navigation label:has(input:focus-visible),
+    .st-key-chart-navigation label:has(input:focus-visible) {{ outline: 2px solid {FOCUS_RING}; outline-offset: 2px; }}
+
+    /* Chart sub-sections: a quieter pill row under the masthead. */
+    .st-key-chart-navigation:has([data-testid]) {{ padding-top: 1rem; }}
+    .st-key-chart-navigation [role="radiogroup"] {{
+        display: flex; flex-wrap: wrap; gap: 0.4rem; width: 100%;
+    }}
+    .st-key-chart-navigation [role="radiogroup"] label {{
+        border: 1px solid {BORDER}; border-radius: 999px; padding: 0.3rem 1rem; min-height: 40px;
+    }}
+    .st-key-chart-navigation label p {{ font-size: 0.92rem; color: {MUTED_TEXT} !important; }}
+    .st-key-chart-navigation label:has(input:checked) {{ background: {INK_FILL}; border-color: {INK_FILL}; }}
+    .st-key-chart-navigation label:has(input:checked) p {{ color: {INK_ON_FILL} !important; font-weight: 700; }}
+
+    /* ---------- Buttons and inputs ---------- */
+    [data-testid="stButton"] button, [data-testid="stLinkButton"] a,
+    [data-testid="stDownloadButton"] button, [data-testid="stPopover"] button {{
+        min-height: 44px; border-radius: 8px;
+    }}
+    button[kind="secondary"], [data-testid="stPopover"] button {{ background: {CARD_BG}; }}
+    button[kind="secondary"]:hover, [data-testid="stPopover"] button:hover {{
+        border-color: {TEXT_COLOR}; color: {TEXT_COLOR};
+    }}
+    button:focus-visible, input:focus-visible, a:focus-visible,
+    [data-baseweb="select"] div:focus-visible {{
+        outline: 2px solid {FOCUS_RING}; outline-offset: 2px;
+    }}
+    [data-testid="stExpander"] details {{ border-radius: 12px; background: {CARD_BG}; }}
+    [data-testid="stDataFrame"], [data-testid="stDataFrame"] > div {{ border-radius: 12px; }}
+
+    /* ---------- Selection overview: a ledger printed on the page ---------- */
+    [data-testid="stMainBlockContainer"]:has(.st-key-home-toolbar) {{ max-width: 1120px; }}
     .st-key-home-overview {{
-        background: linear-gradient(120deg, {OVERVIEW_TINT}, {CARD_BG});
-        border-color: {ACCENT_SOFT};
+        background: transparent; border: 0 !important; border-radius: 0;
+        padding: 1.75rem 0 1.35rem; border-bottom: 1px solid {BORDER} !important;
     }}
     .st-key-home-overview .overview-heading {{
-        font-size: 1.1rem; font-weight: 650; padding: 0; margin: 0; line-height: 1.25;
+        font-family: {BODY_FONT}; font-size: 0.95rem; font-weight: 500; color: {MUTED_TEXT};
+        padding: 0; margin: 0 0 0.35rem; line-height: 1.3; letter-spacing: 0;
     }}
-    .st-key-home-overview .st-key-headline-metrics [data-testid="stHorizontalBlock"] {{
-        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.6rem;
+    .st-key-home-overview .overview-heading b {{ color: {TEXT_COLOR}; font-weight: 700; }}
+    .st-key-headline-metrics [data-testid="stHorizontalBlock"] {{
+        display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0;
     }}
-    .st-key-home-overview .st-key-headline-metrics [data-testid="stColumn"] {{
-        min-width: 0 !important; width: 100% !important;
+    .st-key-headline-metrics [data-testid="stColumn"] {{ min-width: 0 !important; width: 100% !important; }}
+    .st-key-headline-metrics [data-testid="stColumn"] + [data-testid="stColumn"] {{
+        border-inline-start: 1px solid {BORDER}; padding-inline-start: clamp(0.75rem, 1.6vw, 1.5rem);
     }}
     .st-key-home-overview [data-testid="stMetric"] {{
-        height: auto; min-height: 0; padding: 0; border: 0;
-        background: transparent !important;
+        background: transparent; border: 0; padding: 0; min-height: 0; height: auto;
     }}
-    .st-key-home-overview [data-testid="stMetric"]:hover {{ transform: none; box-shadow: none; }}
     .st-key-home-overview [data-testid="stMetric"] > div {{
-        grid-template-columns: minmax(0, 1fr); grid-template-rows: auto; align-items: start;
+        display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto;
+        align-items: start; gap: 0.1rem;
     }}
+    .st-key-home-overview [data-testid="stMetricValue"] {{
+        grid-row: 1; font-family: {DISPLAY_FONT};
+        font-size: clamp(2rem, 3.6vw, 3rem); font-weight: 700; line-height: 1.05;
+        font-variation-settings: "wdth" 80, "opsz" 72; font-variant-numeric: tabular-nums;
+        letter-spacing: -0.02em;
+    }}
+    .st-key-home-overview [data-testid="stMetricLabel"] {{ grid-row: 2; }}
     .st-key-home-overview [data-testid="stMetricLabel"] p {{
+        font-size: 0.9rem; opacity: 1; letter-spacing: 0; color: {TEXT_COLOR};
         white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3;
     }}
-    .st-key-home-overview [data-testid="stMetricValue"] {{ font-size: clamp(1.35rem, 2.5vw, 1.85rem); }}
     .st-key-home-overview [data-testid="stMetric"] > div > div:has([data-testid="stMetricDelta"]) {{
-        grid-column: 1; grid-row: 3;
+        grid-column: 1; grid-row: 3; align-self: start;
+    }}
+    .st-key-home-overview [data-testid="stMetricDelta"] {{
+        background: transparent !important; padding: 0;
     }}
     .st-key-home-overview [data-testid="stMetricDelta"] p {{
+        font-size: 0.82rem; color: {MUTED_TEXT} !important;
         white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere;
     }}
-    .st-key-home-overview [data-testid="stMetricIcon"] {{
-        color: {FOCUS_RING} !important;
-    }}
-    .st-key-home-overview [data-testid="stColumn"]:nth-child(3) [data-testid="stMetricIcon"] {{
+    .st-key-home-overview [data-testid="stMetricDelta"] svg {{ display: none; }}
+    .st-key-home-overview [data-testid="stMetricLabel"] span:has(> span > [data-testid="stMetricIcon"]) {{ display: none; }}
+    .st-key-home-overview [data-testid="stColumn"]:nth-child(3) [data-testid="stMetricValue"],
+    .st-key-home-overview [data-testid="stColumn"]:nth-child(3) [data-testid="stMetricValue"] * {{
         color: {HABITABLE_ACCENT} !important;
     }}
+
+    /* ---------- Catalogue toolbar ---------- */
+    .st-key-home-catalogue {{ padding-top: 1.25rem; }}
+    .st-key-home-catalogue-header h3 {{ font-size: 1.6rem; padding-block: 0; }}
+    .st-key-home-toolbar [data-baseweb="input"] {{ min-height: 44px; border-radius: 8px; }}
+    .st-key-home-toolbar [data-testid="stPopover"] button {{ min-height: 44px; white-space: nowrap; }}
+    .st-key-home-catalogue .st-key-home-toolbar [data-testid="stColumn"] {{ min-width: 0; }}
+    .st-key-home-toolbar .st-key-open_filters button[kind] {{
+        background: {INK_FILL} !important; border-color: {INK_FILL} !important;
+    }}
+    .st-key-home-toolbar .st-key-open_filters button[kind] p,
+    .st-key-home-toolbar .st-key-open_filters button[kind] span {{ color: {INK_ON_FILL} !important; }}
+    .st-key-results-controls {{ padding-top: 1.25rem; }}
+    .st-key-results-controls p {{ margin-bottom: 0; color: {MUTED_TEXT}; font-size: 0.92rem; }}
+    .catalogue-meta {{ color: {MUTED_TEXT} !important; font-size: 0.875rem; margin: 0; overflow-wrap: anywhere; }}
+
+    /* ---------- Planet cards ---------- */
     .st-key-catalogue-results {{
-        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem;
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem;
     }}
     .st-key-catalogue-results [class*="st-key-planet-card-"] {{
         display: grid; grid-template-columns: minmax(0, 1fr) auto;
         grid-template-areas: "name preview" "details details";
-        align-items: center; gap: 0.25rem 0.65rem;
-        background: {CARD_BG}; border-color: {BORDER};
+        align-items: center; gap: 0.1rem 0.5rem;
+        background: {CARD_BG}; border-color: {BORDER}; border-radius: 14px;
+        padding: 0.8rem 0.9rem 0.95rem 1.1rem;
+        transition: border-color 120ms ease, box-shadow 120ms ease;
     }}
+    .st-key-catalogue-results [class*="st-key-planet-card-"]:hover {{
+        border-color: {ACCENT_SOFT}; box-shadow: 0 6px 20px -12px {SHADOW};
+    }}
+    .st-key-catalogue-results [class*="st-key-planet-card-"]:focus-within {{ border-color: {TEXT_COLOR}; }}
     .st-key-catalogue-results [class*="st-key-planet-card-"] > :first-child {{ grid-area: name; }}
     .st-key-catalogue-results [class*="st-key-planet-card-"] > :nth-child(2) {{ grid-area: details; }}
     .st-key-catalogue-results [class*="st-key-planet-card-"] > :last-child {{ grid-area: preview; }}
     .st-key-catalogue-results [class*="st-key-planet-card-"] > * {{ min-width: 0; }}
     .st-key-catalogue-results [class*="st-key-card-preview-"] {{ justify-self: end; }}
-    .st-key-home-catalogue .st-key-home-toolbar [data-testid="stColumn"] {{ min-width: 0; }}
-    .st-key-home-catalogue .st-key-home-toolbar [data-testid="stPopover"] button {{
-        white-space: nowrap;
-    }}
     .st-key-catalogue-results [data-testid="stButton"] button[kind="tertiary"] {{
-        justify-content: flex-start; padding: 0.25rem 0; text-align: left;
-        font-size: 1.05rem; font-weight: 650;
+        justify-content: flex-start; padding: 0.15rem 0; text-align: left; min-height: 40px;
         color: {TEXT_COLOR} !important; border: 0 !important; background: transparent !important;
-    }}
-    .st-key-catalogue-results [data-testid="stButton"] button[kind="tertiary"]:hover {{
-        color: {FOCUS_RING} !important;
     }}
     .st-key-catalogue-results button[kind="tertiary"] > div,
     .st-key-catalogue-results button[kind="tertiary"] [data-has-shortcut] {{ width: 100%; }}
     .st-key-catalogue-results button[kind="tertiary"] [data-has-shortcut] {{
         display: flex; justify-content: space-between;
     }}
-    .st-key-catalogue-results button[kind="tertiary"] span:has(> [data-testid="stIconMaterial"]) {{
-        order: 1; color: {MUTED_TEXT};
-    }}
     .st-key-catalogue-results button[kind="tertiary"] p {{
-        font-size: 1.05rem; font-weight: 650; overflow-wrap: anywhere;
+        font-family: {DISPLAY_FONT}; font-size: 1.22rem; font-weight: 700;
+        font-variation-settings: "wdth" 85, "opsz" 32; letter-spacing: -0.01em;
+        overflow-wrap: anywhere; line-height: 1.15;
+    }}
+    .st-key-catalogue-results [data-testid="stButton"] button[kind="tertiary"]:hover p {{
+        text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px;
     }}
     .st-key-catalogue-results [class*="st-key-card-preview-"] button[kind="tertiary"] {{
-        min-width: 44px; justify-content: center; border-radius: 10px;
-        background: {OVERVIEW_TINT} !important;
+        min-width: 40px; min-height: 40px; justify-content: center; border-radius: 999px;
+        border: 1px solid {BORDER} !important;
+    }}
+    .st-key-catalogue-results [class*="st-key-card-preview-"] button[kind="tertiary"]:hover {{
+        border-color: {TEXT_COLOR} !important;
     }}
     .st-key-catalogue-results [class*="st-key-card-preview-"] button[kind="tertiary"] > div,
     .st-key-catalogue-results [class*="st-key-card-preview-"] button[kind="tertiary"] [data-has-shortcut] {{
         width: auto;
     }}
     .st-key-catalogue-results [class*="st-key-card-preview-"] button [data-testid="stIconMaterial"] {{
-        color: {FOCUS_RING} !important;
+        color: {MUTED_TEXT} !important; font-size: 1.15rem;
     }}
     .st-key-catalogue-results [class*="st-key-card-preview-"] button p {{
         position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
         overflow: hidden; clip-path: inset(50%); white-space: nowrap;
     }}
-    .catalogue-meta {{ color: {MUTED_TEXT} !important; font-size: 0.875rem; margin: 0; overflow-wrap: anywhere; }}
-    .catalogue-reading-label {{ display: none; }}
-    .catalogue-zone {{ color: {MUTED_TEXT} !important; font-size: 0.8rem; margin: 0.35rem 0 0; }}
-    .catalogue-zone.is-habitable {{
-        display: inline-block; padding: 0.16rem 0.45rem; border-radius: 5px;
-        background: {HABITABLE_TINT}; color: {HABITABLE_ACCENT} !important;
+
+    /* Card body: the planet drawn against Earth, then its readings. */
+    .catalogue-details {{ display: grid; gap: 0.75rem; }}
+    .catalogue-details > .catalogue-host {{ margin-top: -0.2rem; }}
+    .catalogue-plate {{ display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; align-items: center; }}
+    .catalogue-summary {{ display: block; }}
+    .catalogue-host {{ color: {MUTED_TEXT}; }}
+    .catalogue-reading {{ color: {TEXT_COLOR}; font-variant-numeric: tabular-nums; }}
+    .catalogue-reading-label, .catalogue-unknown-prefix {{ display: none; }}
+    .catalogue-zone {{ color: {MUTED_TEXT} !important; font-size: 0.8rem; margin: 0; }}
+    .catalogue-zone.is-habitable {{ color: {HABITABLE_ACCENT} !important; font-weight: 700; }}
+
+    /* Planet glyph. Disc diameter follows radius (Earth = the dashed ring);
+       fill follows equilibrium temperature. Unknowns are drawn as outlines. */
+    .planet-glyph {{
+        --earth: 17px;
+        position: relative; width: 4.5rem; height: 4.5rem; flex: none;
+        display: grid; place-items: center;
+        border-radius: 10px; background: {OVERVIEW_TINT};
     }}
+    .planet-glyph .disc {{
+        width: calc(var(--earth) * var(--r)); height: calc(var(--earth) * var(--r)); border-radius: 50%;
+        background: radial-gradient(circle at 32% 30%, rgba(255,255,255,0.55), transparent 42%), var(--c);
+        box-shadow: inset -3px -4px 6px rgba(0,0,0,0.22);
+    }}
+    .planet-glyph .disc.is-unknown {{
+        background: transparent; box-shadow: none; border: 1.5px dashed {MUTED_TEXT};
+    }}
+    .planet-glyph .earth {{
+        position: absolute; left: 50%; top: 50%; width: var(--earth); height: var(--earth);
+        transform: translate(-50%, -50%); border-radius: 50%;
+        border: 1px dashed {TEXT_COLOR}; opacity: 0.55; pointer-events: none;
+    }}
+    .planet-glyph.is-large {{ --earth: 30px; width: 7.5rem; height: 7.5rem; border-radius: 18px; }}
+
+    /* Habitable-zone track: where the orbit falls against the star's zone. */
+    .hz-track {{ display: grid; gap: 0.3rem; }}
+    .hz-track .bar {{
+        position: relative; height: 8px; border-radius: 999px;
+        background: linear-gradient(90deg, #e98a4a33, transparent 30%, transparent 70%, #6fa8f033), {OVERVIEW_TINT};
+    }}
+    .hz-track .zone-opt, .hz-track .zone-con {{ position: absolute; top: 0; bottom: 0; border-radius: 999px; }}
+    .hz-track .zone-opt {{ background: {HABITABLE_ACCENT}; opacity: 0.28; }}
+    .hz-track .zone-con {{ background: {HABITABLE_ACCENT}; opacity: 0.7; }}
+    .hz-track .orbit {{
+        position: absolute; top: 50%; width: 12px; height: 12px; border-radius: 50%;
+        transform: translate(-50%, -50%); background: {CARD_BG}; border: 2.5px solid {TEXT_COLOR};
+    }}
+
+    /* ---------- Metrics elsewhere (profile, previews): ruled readings ---------- */
+    [data-testid="stMetric"] {{
+        background: transparent; border: 0; border-top: 1px solid {BORDER};
+        border-radius: 0; padding: 0.65rem 0 0.35rem; min-height: 0;
+    }}
+    [data-testid="stMetric"] > div {{
+        display: grid; grid-template-columns: auto auto; grid-template-rows: auto 1fr;
+        align-items: end; column-gap: 0.6rem; row-gap: 0.15rem; height: 100%;
+    }}
+    [data-testid="stMetricLabel"] {{ grid-column: 1 / -1; grid-row: 1; }}
+    [data-testid="stMetricLabel"] p {{ font-size: 0.85rem; color: {MUTED_TEXT}; }}
+    [data-testid="stMetricValue"] {{
+        grid-row: 2; grid-column: 1; font-size: 1.65rem; font-family: {DISPLAY_FONT};
+        font-weight: 650; font-variation-settings: "wdth" 85; font-variant-numeric: tabular-nums;
+    }}
+    [data-testid="stMetric"] > div > div:has([data-testid="stMetricDelta"]) {{
+        grid-row: 2; grid-column: 2; align-self: end;
+    }}
+    [data-testid="stMetricDelta"] {{ display: flex; align-items: center; gap: 0.15rem; }}
+
+    /* ---------- Profile ---------- */
+    .profile-head {{
+        display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center;
+        gap: 0.4rem 1.25rem; margin: 1.25rem 0 1rem;
+    }}
+    .profile-head .planet-glyph {{ grid-row: span 2; }}
+    .profile-title {{ display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.85rem; }}
+    .profile-name {{
+        font-family: {DISPLAY_FONT}; font-size: clamp(2rem, 4.5vw, 3.25rem); font-weight: 800;
+        font-variation-settings: "wdth" 80, "opsz" 72; letter-spacing: -0.02em; line-height: 1;
+    }}
+    .profile-chip {{
+        display: inline-flex; align-items: center; gap: 0.4em;
+        font-size: 0.82rem; font-weight: 700; padding: 0.25rem 0.75rem;
+        border-radius: 999px; white-space: nowrap; color: {TEXT_COLOR} !important;
+        background: color-mix(in srgb, var(--chip) 16%, transparent);
+        border: 1px solid color-mix(in srgb, var(--chip) 60%, transparent);
+    }}
+    .profile-chip::before {{
+        content: ""; width: 0.6em; height: 0.6em; border-radius: 50%; background: var(--chip);
+    }}
+    .profile-sub {{ font-size: 1rem; color: {MUTED_TEXT}; margin: 0; }}
+    .profile-sub b {{ color: {TEXT_COLOR}; }}
+
+    /* ---------- Sidebar ---------- */
+    .sidebar-brand {{ font-family: {DISPLAY_FONT}; font-size: 1.35rem; font-weight: 750; margin-bottom: 0.1rem; }}
+    .sidebar-brand-sub {{ font-size: 0.83rem; color: {MUTED_TEXT}; margin-bottom: 0.9rem; }}
+    [data-testid="stSidebar"] [data-testid="stExpander"] {{ border: 1px solid {BORDER}; border-radius: 10px; margin-bottom: 0.5rem; }}
+    [data-testid="stSidebar"] [data-testid="stExpander"] summary {{ font-weight: 700; font-size: 0.92rem; }}
+
+    /* ---------- Charts ---------- */
     [data-testid="stPlotlyChart"] {{ padding-top: 1.75rem; }}
     [data-testid="stPlotlyChart"] .modebar {{ top: -1.5rem !important; }}
-    .stApp, [data-testid="stAppViewContainer"] {{ background: {PAGE_BG}; }}
-    [data-testid="stMainBlockContainer"] {{ max-width: 1440px; padding-top: 3.5rem; }}
-    h2, h3 {{ letter-spacing: -0.025em; }}
-    .st-key-explorer-navigation {{
-        position: sticky; top: 2.8rem; z-index: 10;
-        background: {PAGE_BG}; padding: 0.65rem 0;
-        border-bottom: 1px solid {BORDER};
-    }}
-    .st-key-explorer-navigation [role="radiogroup"] {{
-        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 0.35rem; width: 100%;
-    }}
-    .st-key-explorer-navigation [role="radiogroup"] label {{
-        display: flex; align-items: center; justify-content: center;
-        min-height: 44px; margin: 0; padding: 0.45rem 0.25rem;
-        color: {MUTED_TEXT}; border-radius: 0;
-        cursor: pointer; border: 0; border-bottom: 2px solid transparent;
-    }}
-    .st-key-explorer-navigation .st-key-nav_group [role="radiogroup"] {{ max-width: 30rem; }}
-    .st-key-explorer-navigation .st-key-chart_view [role="radiogroup"] {{
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }}
-    .st-key-explorer-navigation [role="radiogroup"] label {{ width: 100%; }}
-    .st-key-explorer-navigation [role="radiogroup"] label > div > div:first-child {{ display: none; }}
-    .st-key-explorer-navigation [role="radiogroup"] label:has(input:checked) {{
-        border-bottom-color: {FOCUS_RING}; font-weight: 650;
-    }}
-    .st-key-explorer-navigation label:has(input:checked) p {{ color: {FOCUS_RING} !important; }}
-    .st-key-explorer-navigation label:has(input:focus-visible) {{ outline: 2px solid {FOCUS_RING}; outline-offset: 2px; }}
-    [data-testid="stButton"] button, [data-testid="stLinkButton"] a {{ min-height: 44px; border-radius: 10px; }}
+
+    /* ---------- Laptop and wider ---------- */
     @media (min-width: 1100px) {{
         [data-testid="stMainBlockContainer"]:has(.st-key-home-catalogue) {{
-            max-width: none; padding-inline: clamp(2rem, 3.25vw, 4.5rem);
+            max-width: none; padding-inline: clamp(3.25rem, 3.6vw, 4.5rem);
         }}
         .st-key-home-catalogue {{ container: home-catalogue / inline-size; }}
-        .st-key-home-overview {{
-            border: 0; border-inline-start: 3px solid {ACCENT_SOFT};
-            padding: 0.8rem clamp(1rem, 2vw, 1.65rem);
-        }}
-        .st-key-home-overview .st-key-headline-metrics [data-testid="stColumn"] + [data-testid="stColumn"] {{
-            border-inline-start: 1px solid {BORDER}; padding-inline-start: clamp(0.55rem, 1.25vw, 1.2rem);
-        }}
-        .st-key-home-overview [data-testid="stMetric"] > div {{
-            gap: 0.15rem;
-        }}
-        .st-key-home-overview [data-testid="stMetricValue"] {{
-            font-size: 1.5rem; font-variant-numeric: tabular-nums;
-        }}
         .st-key-home-catalogue-header {{
             display: grid; grid-template-columns: auto minmax(0, 1fr);
             align-items: center; gap: clamp(1.25rem, 3vw, 3rem);
         }}
-        .st-key-home-catalogue-header h3 {{ padding-block: 0; }}
-        .st-key-home-toolbar [data-testid="stHorizontalBlock"] {{
-            align-items: center;
-        }}
-        .st-key-home-toolbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
-            flex: 0 0 7rem;
-        }}
-        .st-key-home-toolbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {{
-            flex: 1 1 0;
-        }}
-        .st-key-home-catalogue .st-key-catalogue-results {{
-            grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.85rem;
-        }}
-        .st-key-home-catalogue [class*="st-key-planet-card-"] {{
-            gap: 0.2rem 0.65rem; padding: 0.72rem 1rem 0.85rem;
-            align-content: start;
-        }}
-        .st-key-home-catalogue [class*="st-key-planet-card-"]:focus-within {{
-            border-color: {ACCENT_SOFT};
-        }}
+        .st-key-home-toolbar [data-testid="stHorizontalBlock"] {{ align-items: center; }}
+        .st-key-home-toolbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{ flex: 0 0 7rem; }}
+        .st-key-home-toolbar [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:first-child {{ flex: 1 1 0; }}
+        .st-key-home-catalogue .st-key-catalogue-results {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}
         .st-key-home-catalogue .catalogue-summary {{
-            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 0.4rem 0.85rem;
+            display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.45rem 0.9rem;
         }}
-        .st-key-home-catalogue .catalogue-host {{
-            grid-column: 1 / -1; padding-bottom: 0.55rem; border-bottom: 1px solid {BORDER};
-        }}
-        .st-key-home-catalogue .catalogue-separator,
-        .st-key-home-catalogue .catalogue-unknown-prefix {{ display: none; }}
-        .st-key-home-catalogue .catalogue-reading {{
-            display: grid; align-content: start; font-variant-numeric: tabular-nums;
-            color: {TEXT_COLOR}; font-weight: 550;
-        }}
+        .st-key-home-catalogue .catalogue-separator {{ display: none; }}
+        .st-key-home-catalogue .catalogue-reading {{ display: grid; align-content: start; font-weight: 700; }}
         .st-key-home-catalogue .catalogue-reading-label {{
-            display: block; font-size: 0.75rem; color: {MUTED_TEXT}; font-weight: 400;
+            display: block; font-size: 0.78rem; color: {MUTED_TEXT}; font-weight: 400;
         }}
-        .st-key-home-catalogue .catalogue-zone {{ margin-top: 0.6rem; }}
         @container home-catalogue (max-width: 880px) {{
             .st-key-home-catalogue-header {{ grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }}
             .st-key-home-catalogue .st-key-catalogue-results {{ grid-template-columns: repeat(2, minmax(0, 1fr)); }}
         }}
     }}
+
+    /* ---------- Tablets ---------- */
     @media (max-width: 950px) {{
-        .st-key-explorer-navigation .st-key-chart_view [role="radiogroup"] {{ grid-template-columns: repeat(3, minmax(0, 1fr)); }}
-        .st-key-home-overview .st-key-headline-metrics [data-testid="stHorizontalBlock"] {{
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+        .st-key-headline-metrics [data-testid="stHorizontalBlock"] {{
+            grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 1.1rem;
         }}
-    }}
-    @media (max-width: 640px) {{
-        [data-testid="stMainBlockContainer"]:has(.st-key-home-toolbar) {{ padding-top: 2.25rem; }}
-        .st-key-explorer-navigation {{ top: 2.7rem; padding: 0.45rem 0; }}
-        .st-key-explorer-navigation label p {{ font-size: 0.76rem; }}
-        .st-key-home-toolbar [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap; gap: 0.5rem; }}
-        .st-key-home-toolbar [data-testid="stColumn"] {{ min-width: 0 !important; flex: 1 1 0 !important; }}
-        .st-key-home-toolbar [data-testid="stColumn"]:first-child {{ flex-basis: 100% !important; }}
-        .st-key-site-heading [data-testid="stHorizontalBlock"] {{ flex-wrap: nowrap; gap: 0.65rem; }}
-        .st-key-site-heading [data-testid="stColumn"] {{ min-width: 0 !important; }}
-        .st-key-site-heading [data-testid="stColumn"]:last-child {{ flex: 0 0 5.25rem !important; }}
-        .st-key-site-heading [data-testid="stToggle"] p {{ font-size: 0.8rem; }}
-        .st-key-home-overview .st-key-headline-metrics [data-testid="stHorizontalBlock"] {{
-            gap: 0.75rem;
-        }}
-        .st-key-home-overview [data-testid="stMetricLabel"] span:has(> span > [data-testid="stMetricIcon"]) {{
-            display: none;
-        }}
-        .st-key-catalogue-results {{ grid-template-columns: minmax(0, 1fr); }}
-        [role="dialog"] {{ max-width: 100vw !important; }}
-    }}
-    @media (max-width: 360px) {{
-        .st-key-site-heading .hero-title {{ font-size: 1.38rem !important; }}
-    }}
-    /* Metric cards. NOTE: the test id is `stMetric`, not `metric-container`. */
-    [data-testid="stMetric"] {{
-        background-color: {CARD_BG};
-        border: 1px solid {BORDER};
-        border-radius: 12px;
-        padding: 0.9rem 1.1rem;
-        min-height: 6.75rem;
-    }}
-    /* Label on its own row; value and delta share the row below it, both
-       anchored to the card's bottom edge so cards line up regardless of
-       whether a given metric has a delta. Direct-child selectors matter
-       here — grid-row/grid-column placement only applies to grid items
-       that are immediate children of the grid container. */
-    [data-testid="stMetric"] > div {{
-        display: grid;
-        grid-template-columns: auto auto;
-        grid-template-rows: auto 1fr;
-        align-items: end;
-        column-gap: 0.6rem;
-        row-gap: 0.2rem;
-        height: 100%;
-    }}
-    [data-testid="stMetricLabel"] {{
-        grid-column: 1 / -1;
-        grid-row: 1;
-    }}
-    [data-testid="stMetricValue"] {{
-        grid-row: 2;
-        grid-column: 1;
-        font-size: 1.9rem;
-    }}
-    [data-testid="stMetric"] > div > div:has([data-testid="stMetricDelta"]) {{
-        grid-row: 2;
-        grid-column: 2;
-        align-self: end;
-    }}
-    [data-testid="stMetricDelta"] {{
-        display: flex;
-        align-items: center;
-        gap: 0.15rem;
-    }}
-    [data-testid="stMetricLabel"] p {{
-        font-size: 0.82rem;
-        opacity: 0.75;
-        letter-spacing: 0.02em;
-    }}
-
-    h1.hero-title {{
-        color: {TEXT_COLOR};
-        font-size: clamp(1.75rem, 4vw, 2.75rem) !important;
-        font-weight: 750;
-        line-height: 1.15;
-        letter-spacing: -0.045em;
-        margin: 0;
-        padding: 0;
-    }}
-    .hero-sub {{
-        color: {MUTED_TEXT};
-        font-size: 0.95rem;
-        line-height: 1.45;
-        margin: 0.5rem 0 0;
-    }}
-
-    /* Sidebar heading, styled rather than using st.header so it can sit
-       tight above the filter groups. */
-    .sidebar-brand {{
-        font-size: 1.35rem;
-        font-weight: 700;
-        letter-spacing: -0.01em;
-        margin-bottom: 0.1rem;
-    }}
-    .sidebar-brand-sub {{
-        font-size: 0.83rem;
-        color: {MUTED_TEXT};
-        margin-bottom: 0.9rem;
-    }}
-    /* Filter groups read as one stack, not four floating boxes. */
-    [data-testid="stSidebar"] [data-testid="stExpander"] {{
-        border: 1px solid {BORDER};
-        border-radius: 10px;
-        margin-bottom: 0.5rem;
-    }}
-    [data-testid="stSidebar"] [data-testid="stExpander"] summary {{
-        font-weight: 600;
-        font-size: 0.92rem;
-    }}
-
-    /* Planet profile header. */
-    .profile-head {{
-        display: flex;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 0.7rem;
-        margin: 0.5rem 0 0.15rem 0;
-    }}
-    .profile-name {{
-        font-size: 1.85rem;
-        font-weight: 750;
-        letter-spacing: -0.015em;
-        line-height: 1.2;
-    }}
-    .profile-chip {{
-        font-size: 0.78rem;
-        font-weight: 650;
-        padding: 0.2rem 0.65rem;
-        border-radius: 999px;
-        white-space: nowrap;
-    }}
-    .profile-sub {{
-        font-size: 0.97rem;
-        color: {MUTED_TEXT};
-        margin-bottom: 1.1rem;
-    }}
-
-    /* Section sub-headings. */
-    [data-testid="stMarkdownContainer"] h5 {{
-        margin-top: 1.4rem;
-        margin-bottom: 0.35rem;
-        font-size: 1.02rem;
-        font-weight: 650;
-        opacity: 0.9;
-    }}
-
-    /* Subtle hover feedback for metric cards. */
-    [data-testid="stMetric"] {{
-        transition: transform 140ms ease, border-color 140ms ease,
-                    box-shadow 140ms ease;
-    }}
-    [data-testid="stMetric"]:hover {{
-        transform: translateY(-2px);
-        border-color: {ACCENT_SOFT};
-        box-shadow: 0 6px 18px {SHADOW};
-    }}
-
-    /* Five metric cards crush badly on a narrow window; let that one row
-       wrap. Scoped by container key so other column layouts are untouched. */
-    .st-key-headline-metrics [data-testid="stHorizontalBlock"] {{
-        flex-wrap: wrap;
-        gap: 0.6rem 0.75rem;
-    }}
-    /* With the sidebar open a 1280px window leaves ~810px of content, so five
-       cards get ~149px each. Keep the floor below that or they wrap to 4 + 1;
-       genuinely narrow windows still wrap, which is the point. */
-    .st-key-headline-metrics [data-testid="stColumn"] {{
-        min-width: 140px;
-    }}
-
-    /* Buttons and inputs: visible focus ring for keyboard users. */
-    button:focus-visible,
-    input:focus-visible,
-    [data-baseweb="select"] div:focus-visible {{
-        outline: 2px solid {FOCUS_RING};
-        outline-offset: 2px;
-    }}
-
-    /* Links: readable in light mode, not just dark. */
-    .hero-sub a {{
-        color: {LINK_COLOR};
-        text-decoration-color: {ACCENT_SOFT};
-        text-underline-offset: 2px;
-    }}
-
-    /* Tablets and narrow desktop windows: five cards no longer fit across,
-       and letting them fall 4 + 1 looks accidental. Three per row gives a
-       deliberate 3 + 2. */
-    @media (min-width: 641px) and (max-width: 950px) {{
-        .st-key-headline-metrics [data-testid="stColumn"] {{
-            flex: 1 1 calc(33.333% - 11px) !important;
-            min-width: calc(33.333% - 11px) !important;
-        }}
+        .st-key-headline-metrics [data-testid="stColumn"]:nth-child(4) {{ border-inline-start: 0; padding-inline-start: 0; }}
     }}
 
     {_dark_overrides}
 
-    /* ---------------- Mobile ---------------- */
+    /* ---------- Phones ---------- */
     @media (max-width: 640px) {{
-        /* Streamlit reserves desktop-sized chrome; claim it back. */
         [data-testid="stMainBlockContainer"] {{
-            padding-top: 3rem;
-            padding-left: 0.85rem;
-            padding-right: 0.85rem;
-            padding-bottom: 3rem;
+            padding-top: 0.25rem; padding-left: 0.85rem; padding-right: 0.85rem; padding-bottom: 3rem;
         }}
+        .st-key-masthead {{ padding: 0.55rem 3rem 0 3.1rem; margin-inline: -0.85rem; }}
+        .st-key-masthead [data-testid="stHorizontalBlock"] {{
+            grid-template-columns: minmax(0, 1fr) auto; gap: 0.35rem 0.75rem;
+        }}
+        .st-key-masthead [data-testid="stHorizontalBlock"] > [data-testid="stColumn"]:nth-child(2) {{
+            grid-column: 1 / -1; grid-row: 2; margin-inline: -2.35rem -2.2rem;
+        }}
+        h1.hero-title {{ font-size: 1.25rem !important; }}
+        .st-key-explorer-navigation [role="radiogroup"] {{ display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; }}
+        .st-key-explorer-navigation label p {{ font-size: 0.92rem; }}
+        .st-key-home-overview {{ padding-top: 1.1rem; }}
+        .st-key-headline-metrics [data-testid="stHorizontalBlock"] {{
+            grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 1rem;
+        }}
+        .st-key-home-overview [data-testid="stMetricValue"] {{ font-size: 2rem; }}
+        .st-key-home-toolbar [data-testid="stHorizontalBlock"] {{ flex-wrap: wrap; gap: 0.5rem; }}
+        .st-key-home-toolbar [data-testid="stColumn"] {{ min-width: 0 !important; flex: 1 1 0 !important; }}
+        .st-key-home-toolbar [data-testid="stColumn"]:first-child {{ flex-basis: 100% !important; }}
+        .st-key-catalogue-results {{ grid-template-columns: minmax(0, 1fr); }}
+        .catalogue-plate {{ gap: 0.75rem; }}
+        .planet-glyph {{ --earth: 12px; width: 3.25rem; height: 3.25rem; }}
+        .planet-glyph.is-large {{ --earth: 22px; width: 5.5rem; height: 5.5rem; }}
+        .st-key-headline-metrics [data-testid="stColumn"]:has([data-testid="stMetric"]) {{
+            flex: none !important; width: 100% !important; min-width: 0 !important;
+        }}
+        .st-key-headline-metrics [data-testid="stColumn"]:first-child {{
+            grid-column: 1 / -1; padding-bottom: 0.9rem; border-bottom: 1px solid {BORDER};
+        }}
+        .st-key-headline-metrics [data-testid="stColumn"]:nth-child(n) {{ border-inline-start: 0; padding-inline-start: 0; }}
+        .st-key-headline-metrics [data-testid="stColumn"]:nth-child(odd):not(:first-child) {{
+            border-inline-start: 1px solid {BORDER}; padding-inline-start: 0.85rem;
+        }}
+        .st-key-home-overview [data-testid="stColumn"]:first-child [data-testid="stMetricValue"] {{ font-size: 2.75rem; }}
+        .profile-head {{ gap: 0.35rem 0.9rem; }}
+        .profile-sub {{ font-size: 0.9rem; }}
+        [role="dialog"] {{ max-width: 100vw !important; }}
 
-        /* Streamlit stacks columns on mobile by forcing min-width:100%, which
-           turned 5 headline cards into 5 full-width slabs (and 8 profile ones
-           into 8). Two compact cards per row instead; the flex row already
-           wraps, so only the width floor needs overriding. */
+        /* Two ruled readings per row rather than eight full-width slabs. */
         [data-testid="stColumn"]:has([data-testid="stMetric"]) {{
-            flex: 1 1 calc(50% - 8px) !important;
-            min-width: calc(50% - 8px) !important;
-            width: calc(50% - 8px) !important;
+            flex: 1 1 calc(50% - 8px) !important; min-width: calc(50% - 8px) !important;
+            width: calc(50% - 8px) !important; align-self: stretch;
         }}
-        /* min-height:0 alone left cards carrying a delta at 107px and the
-           rest at 80px, so each 2-up row came out ragged. Stretch every card
-           to the height of its row. */
-        [data-testid="stColumn"]:has([data-testid="stMetric"]) {{
-            align-self: stretch;
-        }}
-        [data-testid="stColumn"]:has([data-testid="stMetric"]) > div,
-        [data-testid="stColumn"]:has([data-testid="stMetric"])
-            > div > [data-testid="stElementContainer"] {{
-            height: 100%;
-        }}
-        [data-testid="stMetric"] {{
-            min-height: 0;
-            height: 100%;
-            padding: 0.6rem 0.7rem;
-        }}
-        [data-testid="stMetricValue"] {{ font-size: 1.3rem; }}
-        [data-testid="stMetricLabel"] p {{ font-size: 0.7rem; }}
-        [data-testid="stMetricLabel"] p {{
-            white-space: normal; overflow: visible; text-overflow: clip;
-            line-height: 1.35;
-        }}
-        [data-testid="stMetricDelta"] {{ font-size: 0.68rem; }}
-        /* Stack value over delta: side by side is too tight at this width. */
-        [data-testid="stMetric"] > div {{
-            grid-template-columns: 1fr;
-        }}
-        [data-testid="stMetric"] > div > div:has([data-testid="stMetricDelta"]) {{
-            grid-row: 3;
-            grid-column: 1;
-        }}
+        [data-testid="stMetricValue"] {{ font-size: 1.35rem; }}
+        [data-testid="stMetricLabel"] p {{ font-size: 0.78rem; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }}
+        [data-testid="stMetric"] > div {{ grid-template-columns: 1fr; }}
+        [data-testid="stMetric"] > div > div:has([data-testid="stMetricDelta"]) {{ grid-row: 3; grid-column: 1; }}
 
-        /* Sub-headings and section spacing scale down with everything else. */
-        [data-testid="stMarkdownContainer"] h5 {{ margin-top: 1rem; }}
-        .profile-name {{ font-size: 1.35rem; }}
-        .profile-sub {{ font-size: 0.88rem; margin-bottom: 0.8rem; }}
-        .profile-head {{ gap: 0.45rem; }}
-
-        /* Tables: scroll inside their own box rather than stretching the page. */
-        [data-testid="stDataFrame"] {{ max-width: 100%; overflow-x: auto; }}
-        [data-testid="stDataFrame"] > div {{
-            max-width: 100%;
-            overflow-x: auto;
-        }}
-
-        /* Plotly keeps the desktop figure height on narrow screens, which
-           makes the first chart dominate the phone viewport. Cap the canvas
-           itself rather than only its wrapper so the responsive SVG follows. */
-        [data-testid="stPlotlyChart"] {{
-            max-width: 100%;
-            overflow: hidden;
-        }}
+        [data-testid="stDataFrame"], [data-testid="stDataFrame"] > div {{ max-width: 100%; overflow-x: auto; }}
+        [data-testid="stPlotlyChart"] {{ max-width: 100%; overflow: hidden; }}
         [data-testid="stPlotlyChart"] .js-plotly-plot,
         [data-testid="stPlotlyChart"] .plot-container,
         [data-testid="stPlotlyChart"] .svg-container {{
-            height: min(390px, 108vw) !important;
-            max-height: 390px !important;
+            height: min(390px, 108vw) !important; max-height: 390px !important;
         }}
         [data-testid="stPlotlyChart"] .gl-container {{
-            height: min(410px, 114vw) !important;
-            max-height: 410px !important;
+            height: min(410px, 114vw) !important; max-height: 410px !important;
         }}
-
-        /* Full-width tap targets for the download/link buttons. */
-        [data-testid="stDownloadButton"] button,
-        [data-testid="stLinkButton"] a {{ width: 100%; }}
-
-        /* Keep filter controls comfortable for thumbs without letting the
-           sidebar consume the whole first screen. */
-        [data-testid="stSidebar"] [data-testid="stExpander"] summary {{
-            min-height: 44px;
-            display: flex;
-            align-items: center;
-        }}
-        [data-testid="stSidebar"] [data-baseweb="select"] > div,
-        [data-testid="stSidebar"] input {{
-            min-height: 44px;
-        }}
+        [data-testid="stDownloadButton"] button, [data-testid="stLinkButton"] a {{ width: 100%; }}
+        [data-testid="stSidebar"] [data-testid="stExpander"] summary {{ min-height: 44px; display: flex; align-items: center; }}
+        [data-testid="stSidebar"] [data-baseweb="select"] > div, [data-testid="stSidebar"] input {{ min-height: 44px; }}
+    }}
+    @media (max-width: 360px) {{
+        h1.hero-title {{ font-size: 1.1rem !important; }}
+        .st-key-explorer-navigation label {{ padding-inline: 0.2rem; }}
+        .st-key-explorer-navigation label p {{ font-size: 0.85rem; }}
     }}
 
-    /* Comfortable tap targets on any touch device. */
     @media (hover: none) and (pointer: coarse) {{
         [role="tab"] {{ min-height: 44px; }}
-        [data-testid="stMetric"]:hover {{ transform: none; box-shadow: none; }}
     }}
-
-    /* Respect the OS "reduce motion" setting. */
     @media (prefers-reduced-motion: reduce) {{
         *, *::before, *::after {{
-            animation-duration: 0.001ms !important;
-            animation-iteration-count: 1 !important;
-            transition-duration: 0.001ms !important;
-            scroll-behavior: auto !important;
+            animation-duration: 0.001ms !important; animation-iteration-count: 1 !important;
+            transition-duration: 0.001ms !important; scroll-behavior: auto !important;
         }}
-        [data-testid="stMetric"]:hover {{ transform: none; }}
     }}
 </style>
 """,
@@ -784,10 +730,7 @@ def hz_slug(status: str) -> str:
 st.markdown(
     "<style>"
     + "".join(
-        f".profile-chip.chip-{hz_slug(_name)}{{"
-        f"color:{_color} !important;"
-        f"background:{_color}1f;"
-        f"border:1px solid {_color}59;}}"
+        f".profile-chip.chip-{hz_slug(_name)}{{--chip:{_color};}}"
         for _name, _color in HZ_COLORS.items()
     )
     + "</style>",
@@ -1104,6 +1047,7 @@ def transparent(fig, **layout):
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
         font_color=CHART_FONT,
+        font_family="Public Sans, system-ui, sans-serif",
         legend_title_text="",
         legend_font_color=CHART_FONT,
         **layout,
@@ -1126,13 +1070,17 @@ CHART_H_3D = 520
 
 
 # --- HEADER --------------------------------------------------------------
-with st.container(key="site-heading"):
-    brand, theme = st.columns([5, 1.5], vertical_alignment="center")
+# One bar holds the wordmark, the section tabs and the theme switch. The tabs
+# are filled in once the data has loaded; chart sub-sections and the profile's
+# back button sit in their own row underneath.
+with st.container(key="masthead"):
+    brand, nav_slot, theme = st.columns([1, 3, 1], vertical_alignment="center")
     brand.html(
-        '<header><h1 class="hero-title">Exoplanet <span class="brand-accent">Explorer</span></h1>'
-        f'<p class="hero-sub">Confirmed planets from the <a href="{ARCHIVE_HOME}">NASA Exoplanet Archive</a>.</p></header>'
+        '<header><h1 class="hero-title"><span class="brand-mark" aria-hidden="true"></span>'
+        'Exoplanet Explorer</h1></header>'
     )
     theme.toggle("Dark", key="dark_mode")
+page_navigation = st.container(key="chart-navigation")
 
 
 def load_with_progress():
@@ -1259,6 +1207,64 @@ radius_divisor, mass_divisor, size_suffix = SIZE_SCALE.get(st.session_state["siz
 
 def measurement(value, spec, suffix=""):
     return "—" if pd.isna(value) else f"{value:{spec}}{suffix}"
+
+
+# Equilibrium temperature (K) to a fill colour for planet glyphs: icy blue,
+# through a temperate green that matches the habitable-zone ink, to ochre,
+# orange and a scorching crimson.
+TEMP_STOPS = [
+    (0, (143, 184, 242)), (180, (122, 167, 230)), (255, (63, 174, 134)), (350, (201, 180, 74)),
+    (600, (232, 145, 63)), (1200, (217, 80, 47)), (2500, (163, 38, 77)),
+]
+
+
+def temp_color(kelvin):
+    if pd.isna(kelvin):
+        return None
+    kelvin = float(kelvin)
+    for (low, low_rgb), (high, high_rgb) in zip(TEMP_STOPS, TEMP_STOPS[1:]):
+        if kelvin <= high:
+            share = max(0.0, (kelvin - low) / (high - low))
+            rgb = [round(a + (b - a) * share) for a, b in zip(low_rgb, high_rgb)]
+            return "#{:02x}{:02x}{:02x}".format(*rgb)
+    return "#{:02x}{:02x}{:02x}".format(*TEMP_STOPS[-1][1])
+
+
+def planet_glyph(planet, large=False):
+    """The planet as a disc against a dashed Earth ring of the same scale."""
+    # Diameter grows with the square root of radius so giants still fit the
+    # plate; the dashed ring is Earth drawn on the same scale.
+    radius, fill = planet[RADIUS], temp_color(planet[TEMP])
+    if pd.isna(radius):
+        scale, disc_class = 1.0, "disc is-unknown"
+    else:
+        scale = min(max(float(radius) ** 0.5, 0.36), 3.6)
+        disc_class = "disc" if fill else "disc is-unknown"
+    size_text = (f"{float(radius):.2f} times Earth's radius" if pd.notna(radius) else "unknown size")
+    temp_text = (f"{float(planet[TEMP]):,.0f} K" if pd.notna(planet[TEMP]) else "unknown temperature")
+    style = f"--r:{scale:.3f};" + (f"--c:{fill};" if fill else "")
+    return (f'<span class="planet-glyph{" is-large" if large else ""}" role="img" '
+            f'aria-label="{size_text}, {temp_text}; dashed ring shows Earth">'
+            f'<span class="{disc_class}" style="{style}"></span><span class="earth"></span></span>')
+
+
+def hz_track(planet):
+    """Where the orbit sits against the star's habitable zone, hot side left."""
+    bounds = [planet[HZ_INNER_OPT], planet[HZ_INNER], planet[HZ_OUTER], planet[HZ_OUTER_OPT], planet[SEMI_MAJOR]]
+    if any(pd.isna(value) or value <= 0 for value in bounds):
+        return ""
+    low, high = np.log10(bounds[0] / 4), np.log10(bounds[3] * 4)
+
+    def place(value):
+        return 100 * min(0.97, max(0.03, (np.log10(value) - low) / (high - low)))
+
+    opt_left, con_left, con_right, opt_right, orbit = (place(value) for value in bounds)
+    label = (f"Orbit at {bounds[4]:.3g} au; habitable zone {bounds[1]:.3g} to {bounds[2]:.3g} au "
+             f"(optimistic {bounds[0]:.3g} to {bounds[3]:.3g} au)")
+    return (f'<span class="bar" role="img" aria-label="{label}" title="{label}">'
+            f'<span class="zone-opt" style="left:{opt_left:.1f}%;width:{opt_right - opt_left:.1f}%"></span>'
+            f'<span class="zone-con" style="left:{con_left:.1f}%;width:{con_right - con_left:.1f}%"></span>'
+            f'<span class="orbit" style="left:{orbit:.1f}%"></span></span>')
 
 
 def zone_label(status):
@@ -1465,17 +1471,14 @@ def render_guided_discoveries(source):
     st.caption("Choose Multi-planet systems under Options, then open a profile to compare the orbits.")
 
 
-def render_global_search():
+def render_global_search(compact=False):
     st.selectbox(
         "Find a planet", options=sorted(planet_names), index=None,
-        placeholder="Search all planets",
+        placeholder="Find any planet in the archive" if compact else "Search all planets",
+        label_visibility="collapsed" if compact else "visible",
         key="global_search", on_change=search_planet,
         help="Search the entire archive. Opening a planet resets filters.",
     )
-
-
-if st.session_state["active_view"] != "Explore":
-    render_global_search()
 
 
 # --- FILTERS AND NAVIGATION ----------------------------------------------
@@ -1614,9 +1617,10 @@ def navigate_group():
 view = st.session_state["active_view"]
 group = "Charts" if view in CHART_VIEWS else "Explore" if view == "Profile" else view
 st.session_state["nav_group"] = group
-with st.container(key="explorer-navigation"):
+with nav_slot, st.container(key="explorer-navigation"):
     st.radio("Main navigation", NAV_GROUPS, key="nav_group", horizontal=True,
              label_visibility="collapsed", width="stretch", on_change=navigate_group)
+with page_navigation:
     if group == "Charts":
         st.session_state["chart_view"] = view
         st.radio("Chart view", CHART_VIEWS, key="chart_view", horizontal=True,
@@ -1745,7 +1749,13 @@ def render_selection_metrics():
 if view == "Explore":
     if not fdf.empty:
         with st.container(key="home-overview", border=True, gap="xsmall"):
-            st.html('<h2 class="overview-heading">Selection overview</h2>')
+            source = f'<a href="{ARCHIVE_HOME}">NASA Exoplanet Archive</a>'
+            st.html(
+                '<h2 class="overview-heading">'
+                + (f"Your filters show <b>{len(fdf):,} of {len(df):,}</b> confirmed planets from the {source}"
+                   if len(fdf) < len(df) else f"Every confirmed planet in the {source}")
+                + "</h2>"
+            )
             render_selection_metrics()
     home_catalogue = st.container(key="home-catalogue")
     with home_catalogue:
@@ -1773,13 +1783,13 @@ if view == "Explore":
                 st.button("Clear all filters", on_click=reset_filters, type="tertiary")
 else:
     with st.container(key="results-controls"):
-        filter_col, count_col = st.columns([1, 3], vertical_alignment="center")
+        search_col, filter_col = st.columns([4, 1], vertical_alignment="center")
+        with search_col:
+            render_global_search(compact=True)
         with filter_col:
             filter_button()
-        with count_col:
-            st.markdown(f"**{len(fdf):,}** of {len(df):,} planets · {fdf[HOST].nunique():,} systems")
-            if active_filters:
-                st.caption(" · ".join(active_filters))
+        summary = f"**{len(fdf):,}** of {len(df):,} planets in {fdf[HOST].nunique():,} systems"
+        st.markdown(summary + (f". Filtered by {', '.join(active_filters)}." if active_filters else "."))
 
 if st.session_state.get("filter_dialog_open"):
     filters_drawer()
@@ -1859,15 +1869,18 @@ def card_preview(planet, from_saved):
 
 def show_summary_card(planet, from_saved):
     name = planet[NAME]
-    radius = measurement(planet[RADIUS] / radius_divisor, ".2f", f" R{size_suffix}")
-    distance = measurement(planet[DISTANCE] * distance_factor, ",.1f", f" {distance_suffix}")
     readings = []
-    for label, value in (("Radius", radius), ("Distance", distance)):
-        display = (html.escape(value) if value != "—"
+    for label, value in (
+        ("Radius", measurement(planet[RADIUS] / radius_divisor, ".2f", f" R{size_suffix}")),
+        ("Temperature", measurement(planet[TEMP], ",.0f", " K")),
+        ("Orbit", measurement(planet[PERIOD], ",.1f", " days")),
+        ("Distance", measurement(planet[DISTANCE] * distance_factor, ",.1f", f" {distance_suffix}")),
+    ):
+        display = (html.escape(value).replace(EARTH_SYM, f'<span class="earth-sym">{EARTH_SYM}</span>') if value != "—"
                    else f'<span class="catalogue-unknown-prefix">{label} </span>unknown')
+        separator = '<span class="catalogue-separator"> · </span>' if readings else ""
         readings.append(
-            '<span class="catalogue-separator"> · </span>'
-            f'<span class="catalogue-reading"><span class="catalogue-reading-label">{label}</span>'
+            f'{separator}<span class="catalogue-reading"><span class="catalogue-reading-label">{label}</span>'
             f'<span>{display}</span></span>'
         )
     st.button(name, on_click=open_profile, args=(name, from_saved),
@@ -1875,9 +1888,10 @@ def show_summary_card(planet, from_saved):
     status = planet[HZ_STATUS]
     zone_class = "catalogue-zone is-habitable" if status in {"Conservative", "Optimistic"} else "catalogue-zone"
     st.html(
-        '<div class="catalogue-details"><p class="catalogue-meta catalogue-summary">'
-        f'<span class="catalogue-host">{html.escape(str(planet[HOST]))}</span>{"".join(readings)}</p>'
-        f'<p class="{zone_class}">{zone_label(status)}</p></div>'
+        f'<div class="catalogue-details"><p class="catalogue-meta catalogue-host">{html.escape(str(planet[HOST]))}</p>'
+        f'<div class="catalogue-plate">{planet_glyph(planet)}'
+        f'<p class="catalogue-meta catalogue-summary">{"".join(readings)}</p></div>'
+        f'<div class="hz-track">{hz_track(planet)}<p class="{zone_class}">{zone_label(status)}</p></div></div>'
     )
     st.button(f"Preview {name}", icon=":material/visibility:", help=f"Preview {name}",
               on_click=st.session_state.update, args=({"card_preview_planet": name},),
@@ -2735,15 +2749,15 @@ if st.session_state["active_view"] == "Profile":
     status = planet[HZ_STATUS]
     chip = HZ_COLORS.get(status, HZ_COLORS["Unknown"])
     st.markdown(
-        f"""<div class="profile-head">
-              <span class="profile-name">{html.escape(str(planet[NAME]))}</span>
-              <span class="profile-chip chip-{hz_slug(status)}">
-                {zone_label(status)}
-              </span>
-            </div>
-            <div class="profile-sub">
-              Orbits <b>{html.escape(str(planet[HOST]))}</b> &middot; found in
-              <b>{int(planet[YEAR])}</b> by <b>{html.escape(str(planet[METHOD]))}</b>
+        f"""<div class="profile-head">{planet_glyph(planet, large=True)}
+              <div class="profile-title">
+                <span class="profile-name">{html.escape(str(planet[NAME]))}</span>
+                <span class="profile-chip chip-{hz_slug(status)}">{zone_label(status)}</span>
+              </div>
+              <p class="profile-sub">
+                Orbits <b>{html.escape(str(planet[HOST]))}</b>. Found in
+                <b>{int(planet[YEAR])}</b> by <b>{html.escape(str(planet[METHOD]))}</b>.
+              </p>
             </div>""",
         unsafe_allow_html=True,
     )
@@ -2760,15 +2774,18 @@ if st.session_state["active_view"] == "Profile":
             saved.append(pick)
         st.session_state["favorites"] = saved
 
-    st.button("Remove saved planet" if pick in st.session_state["favorites"] else "Save planet",
-              on_click=toggle_saved, key="save_planet")
-    st.caption("Saved planets and collections are stored in this browser.")
     selected = pick in tray
-    st.button("Remove from comparison" if selected else "Add to comparison",
-              on_click=enqueue_comparison, args=(pick,), key="profile_compare",
-              disabled=not selected and len(tray) >= COMPARISON_LIMIT)
+    with st.container(key="profile-actions", horizontal=True, gap="small"):
+        st.button("Remove saved planet" if pick in st.session_state["favorites"] else "Save planet",
+                  on_click=toggle_saved, key="save_planet", icon=":material/bookmark:",
+                  help="Saved planets and collections are stored in this browser.")
+        st.button("Remove from comparison" if selected else "Add to comparison",
+                  on_click=enqueue_comparison, args=(pick,), key="profile_compare",
+                  icon=":material/compare_arrows:",
+                  disabled=not selected and len(tray) >= COMPARISON_LIMIT)
     known = sum(pd.notna(planet[c]) for c in [RADIUS, MASS, PERIOD, TEMP, DISTANCE, SEMI_MAJOR])
-    st.caption(f"Data coverage: {known}/6 core measurements published. A dash means unknown, not zero.")
+    st.caption(f"Data coverage: {known}/6 core measurements published. A dash means unknown, not zero. "
+               "Saved planets stay in this browser.")
 
     p1, p2, p3, p4 = st.columns(4)
     p1.metric("Radius", measurement(planet[RADIUS] / radius_divisor, ".2f", f" R{size_suffix}"),

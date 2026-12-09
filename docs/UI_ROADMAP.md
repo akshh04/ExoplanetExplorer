@@ -2,6 +2,7 @@
 
 | Area | What the dashboard offers |
 | --- | --- |
+| Visual design | "Plate archive": one Prussian-blue ink on cool paper (a cyanotype negative in dark mode), Bricolage Grotesque for display and Public Sans for text. Colour is kept for data: each planet is a disc sized against a dashed Earth ring and tinted by equilibrium temperature, with a track showing its orbit against the star's habitable zone. |
 | Phones and tablets | The selection overview sits above the catalogue. Search, filters, options, and Discover stay together above the planet cards. |
 | Laptop | A five-stat strip sits above a full-width catalogue, with a shared search toolbar and a grid of planet cards with labeled measurements. |
 | Catalogue controls | Configurable table columns, quick planet previews, keyboard shortcuts, and a comparison tray |

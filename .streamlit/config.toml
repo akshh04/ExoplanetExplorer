@@ -1,4 +1,21 @@
-# Default Streamlit theme. The app offers a Dark switch next to the title.
+# "Plate archive" theme: one Prussian-blue ink on cool paper, like an
+# astronomical glass plate or a cyanotype. The app's Dark switch repaints the
+# page with session CSS; this file sets the light default and the type.
 [theme]
 base = "light"
-primaryColor = "#7c3aed"
+primaryColor = "#1b2f55"
+backgroundColor = "#eef2f6"
+secondaryBackgroundColor = "#e3e9f1"
+textColor = "#1b2f55"
+linkColor = "#2b55a8"
+borderColor = "#c9d2df"
+showWidgetBorder = true
+baseRadius = "8px"
+font = "'Public Sans':https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400..800;1,400&display=swap"
+headingFont = "'Bricolage Grotesque':https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&display=swap"
+
+[theme.sidebar]
+backgroundColor = "#e6ebf2"
+
+[client]
+toolbarMode = "viewer"

@@ -24,7 +24,7 @@ Parameters table from the [NASA Exoplanet Archive](https://exoplanetarchive.ipac
    comparison as an image.
 
 Press **/** to focus search or **F** to open filters when focus is outside a form. Use the
-**Dark** switch next to the title. Expand the sidebar for saved filters, CSV export, data
+**Dark** switch at the right of the top bar. Expand the sidebar for saved filters, CSV export, data
 refresh, and unit preferences. The browser remembers preferences and saved planets between visits.
 
 ## Science and interpretation
